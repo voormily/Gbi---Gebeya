@@ -1,0 +1,34 @@
+:root {
+  /* Approved GBI Gebeya brand palette */
+  --color-primary: #173F32;
+  --color-accent: #D5A343;
+  --color-bg: #F8F5EE;
+  --color-highlight: #BD6949;
+
+  /* Supporting semantic tokens */
+  --color-surface: #FFFFFF;
+  --color-text: #162620;
+  --color-text-muted: #52635C;
+  --color-border: #DDD5C5;
+  --color-on-primary: #F8F5EE;
+
+  /* Typography */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-size-base: 1rem;
+  --font-size-sm: 0.875rem;
+  --font-size-lg: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+  --font-size-xl: clamp(1.5rem, 1.25rem + 1.25vw, 2.25rem);
+
+  /* Spacing & Layout */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+  --container-max: 72rem;
+
+  /* Shape & Elevation */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --shadow-sm: 0 1px 3px rgb(23 63 50 / 0.08);
+}
