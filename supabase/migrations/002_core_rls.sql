@@ -198,3 +198,14 @@ CREATE POLICY products_delete_owner_or_admin
     (auth.uid() = seller_id AND public.is_approved_seller(auth.uid()))
     OR public.is_admin()
   );
+
+-- ============================================================================
+-- 5. Least-Privilege Table Grants for PostgREST (anon & authenticated)
+-- ============================================================================
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+
+GRANT SELECT, UPDATE ON public.profiles TO authenticated;
+GRANT SELECT ON public.categories TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.categories TO authenticated;
+GRANT SELECT ON public.products TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.products TO authenticated;
