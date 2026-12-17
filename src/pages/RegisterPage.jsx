@@ -43,7 +43,9 @@ export default function RegisterPage() {
     if (data?.session) {
       navigate(ROUTES.HOME, { replace: true });
     } else {
-      setSuccessMsg('Account created! Please check your email if verification is enabled, or sign in.');
+      setSuccessMsg(
+        'Account created! Please check your email if verification is enabled, or sign in.'
+      );
     }
   }
 

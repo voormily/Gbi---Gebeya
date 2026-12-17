@@ -145,7 +145,9 @@ export default function ProductDetailPage() {
           <div className="product-detail-panel">
             <div className="product-detail-meta">
               <span className="meta-pill">{product.category?.name || 'Campus Listing'}</span>
-              <span className={`status-pill ${inStock ? 'status-pill--active' : 'status-pill--rejected'}`}>
+              <span
+                className={`status-pill ${inStock ? 'status-pill--active' : 'status-pill--rejected'}`}
+              >
                 {inStock ? `In Stock (${maxStock})` : 'Out of Stock'}
               </span>
             </div>
@@ -211,7 +213,9 @@ export default function ProductDetailPage() {
               <div>
                 Seller:{' '}
                 <strong>
-                  {product.seller?.store_name || product.seller?.full_name || 'Approved Campus Seller'}
+                  {product.seller?.store_name ||
+                    product.seller?.full_name ||
+                    'Approved Campus Seller'}
                 </strong>
               </div>
               {product.seller?.campus_location ? (

@@ -40,11 +40,7 @@ export default function ProductCard({ product, onAdded }) {
     <article className="product-card">
       <div className="product-image">
         <Link to={detailUrl} className="product-image-link">
-          <img
-            src={product.image_url || FALLBACK_IMAGE}
-            alt={product.title}
-            loading="lazy"
-          />
+          <img src={product.image_url || FALLBACK_IMAGE} alt={product.title} loading="lazy" />
         </Link>
         <span className={`product-badge ${inStock ? '' : 'product-badge--out'}`}>
           {inStock ? `${product.stock_quantity} in stock` : 'Out of stock'}

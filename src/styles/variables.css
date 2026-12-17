@@ -1,27 +1,27 @@
 :root {
   /* Brand colors */
-  --color-primary: #173F32;
-  --color-primary-light: #245C48;
-  --color-primary-dark: #102F25;
+  --color-primary: #173f32;
+  --color-primary-light: #245c48;
+  --color-primary-dark: #102f25;
 
-  --color-gold: #D5A343;
-  --color-gold-light: #E8C77F;
+  --color-gold: #d5a343;
+  --color-gold-light: #e8c77f;
 
-  --color-terracotta: #BD6949;
+  --color-terracotta: #bd6949;
 
   /* Backgrounds */
-  --color-background: #F8F5EE;
-  --color-surface: #FFFFFF;
-  --color-surface-alt: #F0EDE5;
+  --color-background: #f8f5ee;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f0ede5;
 
   /* Text */
-  --color-text: #252B28;
-  --color-text-muted: #5A625B;
-  --color-border: #E9E5DC;
+  --color-text: #252b28;
+  --color-text-muted: #5a625b;
+  --color-border: #e9e5dc;
 
   /* Status */
-  --color-success: #27845A;
-  --color-danger: #D94B4B;
+  --color-success: #27845a;
+  --color-danger: #d94b4b;
 
   /* Compatibility aliases */
   --color-accent: var(--color-gold);
@@ -31,19 +31,21 @@
 
   /* Typography */
   --font-main: 'Instrument Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-heading: 'Wix Madefor Display', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-heading:
+    'Wix Madefor Display', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto,
+    sans-serif;
   --font-mono: 'Spline Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Enterprise surface aliases */
-  --color-enterprise-primary: #133A2A;
-  --color-enterprise-deep: #0E3224;
-  --color-enterprise-hover: #284E3D;
-  --color-enterprise-gold: #C8A23C;
-  --color-enterprise-gold-text: #8A6806;
-  --color-enterprise-outline: #E5E2DB;
-  --color-enterprise-outline-strong: #C9C6C0;
-  --color-enterprise-muted: #F2EFE9;
-  --color-enterprise-error: #BA1A1A;
+  --color-enterprise-primary: #133a2a;
+  --color-enterprise-deep: #0e3224;
+  --color-enterprise-hover: #284e3d;
+  --color-enterprise-gold: #c8a23c;
+  --color-enterprise-gold-text: #8a6806;
+  --color-enterprise-outline: #e5e2db;
+  --color-enterprise-outline-strong: #c9c6c0;
+  --color-enterprise-muted: #f2efe9;
+  --color-enterprise-error: #ba1a1a;
 
   /* Layout */
   --container-width: 1280px;

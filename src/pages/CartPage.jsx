@@ -138,9 +138,7 @@ export default function CartPage() {
                       <p className="cart-item-meta">
                         Unit price: {formatPrice(product.price)} · {stock} available
                       </p>
-                      <p className="cart-item-price">
-                        Subtotal: {formatPrice(item.line_subtotal)}
-                      </p>
+                      <p className="cart-item-price">Subtotal: {formatPrice(item.line_subtotal)}</p>
                     </div>
 
                     <div className="cart-item-actions">
