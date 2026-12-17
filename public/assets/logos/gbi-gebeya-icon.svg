@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="GBI Gebeya Icon">
+  <rect width="64" height="64" rx="16" fill="#173F32"/>
+  <path d="M22 24V20C22 14.477 26.477 10 32 10C37.523 10 42 14.477 42 20V24" stroke="#D5A343" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M16 24H48L45.2 49.2C44.93 51.63 42.88 53.5 40.43 53.5H23.57C21.12 53.5 19.07 51.63 18.8 49.2L16 24Z" fill="#102F25" stroke="#D5A343" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M32 31L39 38L32 45L25 38L32 31Z" stroke="#E8C77F" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="32" cy="38" r="2.2" fill="#BD6949"/>
+</svg>
