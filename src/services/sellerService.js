@@ -111,3 +111,22 @@ export async function reviewSellerApplication(userId, { approve, rejectionReason
     return ok(data);
   });
 }
+
+export async function getAdminDashboardMetrics() {
+  return withClient(async (client) => {
+    const { data, error } = await client.rpc('get_admin_dashboard_metrics');
+    if (error) return normalizeError(error, 'Unable to load admin dashboard metrics.');
+    const row = Array.isArray(data) ? data[0] : data;
+    return ok(
+      row ?? {
+        total_users: 0,
+        pending_sellers: 0,
+        approved_sellers: 0,
+        active_products: 0,
+        active_categories: 0,
+        total_orders: 0,
+        recent_orders_7d: 0,
+      }
+    );
+  });
+}

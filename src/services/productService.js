@@ -41,7 +41,7 @@ async function attachSellerInfo(client, products) {
 
   const { data: sellers } = await client
     .from('seller_public')
-    .select('id, store_name, full_name, campus_location')
+    .select('id, store_name, full_name, campus_location, bio, delivery_available')
     .in('id', sellerIds);
 
   const byId = new Map((sellers ?? []).map((seller) => [seller.id, seller]));
@@ -61,17 +61,28 @@ export async function listPublicProducts({
   limit = 24,
   offset = 0,
 } = {}) {
-  if (minPrice !== null && minPrice !== '' && Number(minPrice) < 0) {
-    return fail('Minimum price cannot be negative.');
+  const hasMin = minPrice !== null && minPrice !== '';
+  const hasMax = maxPrice !== null && maxPrice !== '';
+  const parsedMin = hasMin ? Number(minPrice) : null;
+  const parsedMax = hasMax ? Number(maxPrice) : null;
+
+  if (hasMin && (!Number.isFinite(parsedMin) || parsedMin < 0)) {
+    return fail('Minimum price must be a valid non-negative number.');
   }
-  if (
-    minPrice !== null &&
-    minPrice !== '' &&
-    maxPrice !== null &&
-    maxPrice !== '' &&
-    Number(minPrice) > Number(maxPrice)
-  ) {
+  if (hasMax && (!Number.isFinite(parsedMax) || parsedMax < 0)) {
+    return fail('Maximum price must be a valid non-negative number.');
+  }
+  if (hasMin && hasMax && parsedMin > parsedMax) {
     return fail('Minimum price cannot exceed maximum price.');
+  }
+
+  const parsedLimit = Number(limit);
+  const parsedOffset = Number(offset);
+  if (!Number.isInteger(parsedLimit) || parsedLimit <= 0 || parsedLimit > 100) {
+    return fail('Limit must be an integer between 1 and 100.');
+  }
+  if (!Number.isInteger(parsedOffset) || parsedOffset < 0) {
+    return fail('Offset must be a non-negative integer.');
   }
 
   return withClient(async (client) => {
@@ -82,8 +93,8 @@ export async function listPublicProducts({
 
     if (categoryId) query = query.eq('category_id', categoryId);
     if (inStockOnly) query = query.gt('stock_quantity', 0);
-    if (minPrice !== null && minPrice !== '') query = query.gte('price', Number(minPrice));
-    if (maxPrice !== null && maxPrice !== '') query = query.lte('price', Number(maxPrice));
+    if (hasMin) query = query.gte('price', parsedMin);
+    if (hasMax) query = query.lte('price', parsedMax);
 
     const cleanSearch = String(search || '').trim();
     if (cleanSearch) {
@@ -98,7 +109,7 @@ export async function listPublicProducts({
       query = query.order('created_at', { ascending: false });
     }
 
-    query = query.range(offset, offset + limit - 1);
+    query = query.range(parsedOffset, parsedOffset + parsedLimit - 1);
 
     const { data, error } = await query;
     if (error) return normalizeError(error, 'Unable to load products.');
