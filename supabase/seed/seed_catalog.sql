@@ -1,4 +1,4 @@
--- GBI Gebeya — Idempotent Campus Categories & Sample Products Seed (GGB-49)
+-- GBI Gebeya  Idempotent Campus Categories & Sample Products Seed (GGB-49)
 -- Safe to run repeatedly; does not duplicate records or commit personal emails.
 
 INSERT INTO public.categories (name, slug, description, is_active)
@@ -162,10 +162,66 @@ BEGIN
       'Cleanly annotated hardcover textbook pair for CS and Software Engineering courses.',
       750.00,
       3,
-      '/assets/images/category-textbooks.jpg',
+      '/assets/images/product-textbooks-stack.jpg',
       false,
       true,
       false,
+      'active'
+    ),
+    (
+      '00000000-0000-4000-8000-000000000109',
+      v_seller_id,
+      v_electronics_id,
+      'Anodized 6-in-1 USB-C Adapter Hub',
+      'Compact aluminum USB-C multiport hub with 4K HDMI, 100W PD pass-through, two USB 3.0 ports, and SD/microSD readers.',
+      2400.00,
+      12,
+      '/assets/images/product-usbc-hub.jpg',
+      true,
+      true,
+      true,
+      'active'
+    ),
+    (
+      '00000000-0000-4000-8000-000000000110',
+      v_seller_id,
+      v_electronics_id,
+      'TI-84 Plus CE Graphing Calculator',
+      'High-resolution color graphing calculator in great condition, ideal for calculus, linear algebra, and engineering exams.',
+      3450.00,
+      5,
+      '/assets/images/product-calculator.jpg',
+      true,
+      true,
+      true,
+      'active'
+    ),
+    (
+      '00000000-0000-4000-8000-000000000111',
+      v_seller_id,
+      v_dorm_id,
+      'Compact 1.2L Stainless Dorm Kettle',
+      'Fast-boiling gooseneck electric kettle with detachable base, perfect for dorm coffee, tea, and late-night study sessions.',
+      1650.00,
+      4,
+      '/assets/images/product-dorm-kettle.jpg',
+      true,
+      true,
+      false,
+      'active'
+    ),
+    (
+      '00000000-0000-4000-8000-000000000112',
+      v_seller_id,
+      v_dorm_id,
+      'Foldable Matte LED Study Desk Lamp',
+      'Slim articulated aluminum desk lamp with glare-free warm LED illumination for focused late-night reading.',
+      1120.00,
+      7,
+      '/assets/images/product-study-lamp.jpg',
+      true,
+      true,
+      true,
       'active'
     )
   ON CONFLICT (id) DO UPDATE SET

@@ -1,4 +1,4 @@
--- GBI Gebeya — Shopping Cart, Orders, Atomic Checkout & Seller Order Views
+-- GBI Gebeya  Shopping Cart, Orders, Atomic Checkout & Seller Order Views
 -- Covers: GGB-54, GGB-57, GGB-59, GGB-60, GGB-61, GGB-62, GGB-63, GGB-98, GGB-101, GGB-102
 -- Run after 001_core_tables.sql, 002_core_rls.sql, and 003_seller_and_storage.sql.
 
