@@ -1,4 +1,4 @@
--- GBI Gebeya — Day 2+ Seller Profiles, Approval RPCs & Supabase Storage (GGB-25, GGB-68, GGB-84, GGB-85, GGB-88, GGB-93, GGB-96)
+-- GBI Gebeya  Day 2+ Seller Profiles, Approval RPCs & Supabase Storage (GGB-25, GGB-68, GGB-84, GGB-85, GGB-88, GGB-93, GGB-96)
 -- Run after 001_core_tables.sql and 002_core_rls.sql.
 
 -- ============================================================================

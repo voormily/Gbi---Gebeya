@@ -6,9 +6,10 @@ import LoadingState from '../common/LoadingState.jsx';
 export default function ProtectedRoute({
   children,
   allowedRoles = null,
+  disallowRoles = null,
   requireApprovedSeller = false,
 }) {
-  const { loading, isAuthenticated, isApprovedSeller, profile } = useAuth();
+  const { loading, isAuthenticated, isAdmin, isApprovedSeller, profile } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -21,6 +22,26 @@ export default function ProtectedRoute({
 
   if (!isAuthenticated) {
     return <Navigate to={ROUTES.LOGIN} state={{ from: location.pathname }} replace />;
+  }
+
+  if (disallowRoles && disallowRoles.includes(profile?.role)) {
+    return (
+      <section className="page-section container">
+        <div className="empty-state">
+          <span className="material-symbols-rounded" aria-hidden="true">
+            admin_panel_settings
+          </span>
+          <h2>Administrator Account Restriction</h2>
+          <p>
+            Administrator accounts are dedicated to platform management and cannot buy, sell, or
+            apply to become a merchant.
+          </p>
+          <Link to={isAdmin ? ROUTES.ADMIN : ROUTES.HOME} className="btn btn-primary">
+            {isAdmin ? 'Go to Admin Dashboard' : 'Return Home'}
+          </Link>
+        </div>
+      </section>
+    );
   }
 
   if (allowedRoles && !allowedRoles.includes(profile?.role)) {

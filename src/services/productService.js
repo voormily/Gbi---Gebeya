@@ -18,6 +18,17 @@ const PUBLIC_PRODUCT_SELECT = `
   category:categories(id, name, slug)
 `;
 
+/**
+ * Strips characters that could break PostgREST `.or(...)` filter grammar
+ * or act as unintended wildcards in `ilike` searches.
+ */
+export function sanitizeSearchTerm(value) {
+  return String(value ?? '')
+    .replace(/[,()\\*"'%_]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function validateProductFields(input, { partial = false } = {}) {
   if (!partial || input.title !== undefined) {
     const cleanTitle = String(input.title || '').trim();
@@ -53,6 +64,7 @@ async function attachSellerInfo(client, products) {
 
 export async function listPublicProducts({
   categoryId = null,
+  categoryIds = null,
   search = '',
   minPrice = null,
   maxPrice = null,
@@ -91,12 +103,16 @@ export async function listPublicProducts({
       .select(PUBLIC_PRODUCT_SELECT)
       .eq('status', 'active');
 
-    if (categoryId) query = query.eq('category_id', categoryId);
+    if (Array.isArray(categoryIds) && categoryIds.length > 0) {
+      query = query.in('category_id', categoryIds);
+    } else if (categoryId) {
+      query = query.eq('category_id', categoryId);
+    }
     if (inStockOnly) query = query.gt('stock_quantity', 0);
     if (hasMin) query = query.gte('price', parsedMin);
     if (hasMax) query = query.lte('price', parsedMax);
 
-    const cleanSearch = String(search || '').trim();
+    const cleanSearch = sanitizeSearchTerm(search);
     if (cleanSearch) {
       query = query.or(`title.ilike.%${cleanSearch}%,description.ilike.%${cleanSearch}%`);
     }

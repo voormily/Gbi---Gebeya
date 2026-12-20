@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import AdminCategoriesPage from '../features/admin/AdminCategoriesPage.jsx';
 import AdminDashboardPage from '../features/admin/AdminDashboardPage.jsx';
 import AdminSellersPage from '../features/admin/AdminSellersPage.jsx';
-import { AuthContext } from '../features/auth/AuthProvider.jsx';
+import { AuthContext } from '../features/auth/authContext.js';
 import SellerApplyPage from '../features/seller/SellerApplyPage.jsx';
 import SellerProductFormPage from '../features/seller/SellerProductFormPage.jsx';
 import ProductDetailPage from '../pages/ProductDetailPage.jsx';

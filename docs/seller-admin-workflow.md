@@ -1,4 +1,4 @@
-# GBI Gebeya — Seller & Admin MVP Workflow Specification
+# GBI Gebeya  Seller & Admin MVP Workflow Specification
 
 **Related Jira Issues:** `GGB-25`, `GGB-66`, `GGB-68`, `GGB-69`, `GGB-84`–`GGB-98`
 

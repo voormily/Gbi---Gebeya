@@ -1,9 +1,13 @@
 export const ROUTES = {
   HOME: '/',
+  CATEGORIES: '/categories',
   PRODUCTS: '/products',
   PRODUCT_DETAIL: '/products/:id',
   LOGIN: '/login',
   REGISTER: '/register',
+  VERIFY_EMAIL: '/verify-email',
+  FORGOT_PASSWORD: '/forgot-password',
+  RESET_PASSWORD: '/reset-password',
   PROFILE: '/profile',
   CART: '/cart',
   CHECKOUT: '/checkout',

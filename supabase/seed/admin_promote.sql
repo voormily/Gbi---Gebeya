@@ -1,7 +1,8 @@
--- GBI Gebeya — Manual Admin Promotion Helper
+-- GBI Gebeya  Manual Admin Promotion Helper
+-- Use a dedicated admin account (admins cannot buy, sell, or apply as sellers).
 -- Run manually in Supabase SQL Editor after the initial admin signs up.
 -- Replace the placeholder email before running; never commit real personal emails.
-
 -- UPDATE public.profiles
--- SET role = 'admin'
+-- SET role = 'admin',
+--     seller_status = 'none'
 -- WHERE email = 'admin@example.com';

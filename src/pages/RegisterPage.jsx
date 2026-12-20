@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ErrorBanner from '../components/common/ErrorBanner.jsx';
+import GoogleSignInButton from '../components/common/GoogleSignInButton.jsx';
+import TurnstileWidget from '../components/common/TurnstileWidget.jsx';
+import { isTurnstileConfigured } from '../utils/turnstile.js';
 import { useAuth } from '../features/auth/useAuth.js';
+import { setResendCooldown } from '../hooks/useResendCooldown.js';
 import { ROUTES } from '../utils/routes.js';
 
 export default function RegisterPage() {
@@ -15,15 +19,20 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
-    setSuccessMsg('');
 
     if (password !== confirmPassword) {
       setError('Passwords do not match.');
+      return;
+    }
+
+    if (isTurnstileConfigured && !captchaToken) {
+      setError('Please complete the security verification check.');
       return;
     }
 
@@ -32,10 +41,12 @@ export default function RegisterPage() {
       email,
       password,
       fullName,
+      ...(captchaToken ? { captchaToken } : {}),
     });
     setSubmitting(false);
 
     if (signUpError) {
+      setCaptchaReset((n) => n + 1);
       setError(signUpError.message);
       return;
     }
@@ -43,9 +54,12 @@ export default function RegisterPage() {
     if (data?.session) {
       navigate(ROUTES.HOME, { replace: true });
     } else {
-      setSuccessMsg(
-        'Account created! Please check your email if verification is enabled, or sign in.'
-      );
+      const cleanEmail = email.trim().toLowerCase();
+      setResendCooldown(cleanEmail);
+      navigate(ROUTES.VERIFY_EMAIL, {
+        replace: true,
+        state: { email: cleanEmail, fromSignup: true },
+      });
     }
   }
 
@@ -57,12 +71,6 @@ export default function RegisterPage() {
         </header>
 
         <ErrorBanner message={error} onDismiss={() => setError('')} />
-
-        {successMsg ? (
-          <div className="form-status success" role="status">
-            {successMsg}
-          </div>
-        ) : null}
 
         <form className="form-stack" onSubmit={handleSubmit}>
           <div className="form-field">
@@ -132,10 +140,24 @@ export default function RegisterPage() {
             />
           </div>
 
+          <TurnstileWidget
+            action="signup"
+            resetSignal={captchaReset}
+            onVerify={setCaptchaToken}
+            onError={setError}
+          />
+
           <button type="submit" className="enterprise-btn-primary" disabled={submitting}>
             {submitting ? 'Creating Account...' : 'Create Account'}
           </button>
         </form>
+
+        <GoogleSignInButton
+          redirectPath={ROUTES.HOME}
+          label="Sign up with Google"
+          disabled={submitting}
+          onError={setError}
+        />
 
         <footer className="enterprise-footer-row">
           <span className="text-muted" style={{ fontSize: 14 }}>

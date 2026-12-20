@@ -1,3 +1,4 @@
+import { normalizeEthiopianPhone, validateEthiopianPhone } from '../utils/validation.js';
 import { fail, getAuthenticatedUserId, normalizeError, ok, withClient } from './serviceHelpers.js';
 
 export async function submitSellerApplication({
@@ -5,6 +6,11 @@ export async function submitSellerApplication({
   campusPickupLocation,
   bio = '',
   deliveryAvailable = false,
+  businessType = '',
+  primaryCategory = '',
+  contactEmail = '',
+  contactPhone = '',
+  verificationDocPath = '',
 }) {
   if (!String(storeName || '').trim() || String(storeName).trim().length < 2) {
     return fail('Store name must be at least 2 characters.');
@@ -12,14 +18,37 @@ export async function submitSellerApplication({
   if (!String(campusPickupLocation || '').trim() || String(campusPickupLocation).trim().length < 2) {
     return fail('Campus pickup location is required.');
   }
+  if (String(contactPhone || '').trim()) {
+    const phoneErr = validateEthiopianPhone(contactPhone, { required: false });
+    if (phoneErr) return fail(phoneErr);
+  }
 
   return withClient(async (client) => {
-    const { data, error } = await client.rpc('apply_for_seller', {
+    const baseParams = {
       p_store_name: String(storeName).trim(),
       p_campus_pickup_location: String(campusPickupLocation).trim(),
       p_bio: bio ? String(bio).trim() : null,
       p_delivery_available: Boolean(deliveryAvailable),
-    });
+    };
+
+    const extendedParams = {
+      ...baseParams,
+      p_business_type: businessType ? String(businessType).trim() : null,
+      p_primary_category: primaryCategory ? String(primaryCategory).trim() : null,
+      p_contact_email: contactEmail ? String(contactEmail).trim() : null,
+      p_contact_phone: contactPhone ? normalizeEthiopianPhone(contactPhone) : null,
+      p_verification_doc_path: verificationDocPath ? String(verificationDocPath).trim() : null,
+    };
+
+    let { data, error } = await client.rpc('apply_for_seller', extendedParams);
+
+    // Graceful fallback if migration 013 has not yet been applied in Supabase.
+    if (
+      error &&
+      (error.code === 'PGRST202' || /could not find the function.*apply_for_seller/i.test(error.message || ''))
+    ) {
+      ({ data, error } = await client.rpc('apply_for_seller', baseParams));
+    }
 
     if (error) return normalizeError(error, 'Unable to submit seller application.');
     return ok(data);

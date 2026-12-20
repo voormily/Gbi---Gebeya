@@ -1,10 +1,13 @@
 import { fail, normalizeError, ok, toSlug, withClient } from './serviceHelpers.js';
 
-export async function listCategories({ includeInactive = false } = {}) {
+export async function listCategories({ includeInactive = false, topLevelOnly = false } = {}) {
   return withClient(async (client) => {
     let query = client.from('categories').select('*').order('name', { ascending: true });
     if (!includeInactive) {
       query = query.eq('is_active', true);
+    }
+    if (topLevelOnly) {
+      query = query.is('parent_id', null);
     }
 
     const { data, error } = await query;

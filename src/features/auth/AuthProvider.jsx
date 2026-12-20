@@ -1,4 +1,5 @@
-import { createContext, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AuthContext } from './authContext.js';
 import {
   getCurrentProfile,
   getCurrentSession,
@@ -7,8 +8,6 @@ import {
   signOut as signOutService,
   signUp as signUpService,
 } from '../../services/authService.js';
-
-export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -103,7 +102,9 @@ export function AuthProvider({ children }) {
       isAuthenticated: Boolean(user && profile),
       isAdmin: profile?.role === 'admin' && profile?.account_status === 'active',
       isApprovedSeller:
-        profile?.seller_status === 'approved' && profile?.account_status === 'active',
+        profile?.role !== 'admin' &&
+        profile?.seller_status === 'approved' &&
+        profile?.account_status === 'active',
       signUp,
       signIn,
       signOut,

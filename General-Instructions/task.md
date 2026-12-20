@@ -1,4 +1,4 @@
-# GBI Gebeya — Authoritative Project Definition
+# GBI Gebeya  Authoritative Project Definition
 
 ## 1. Purpose
 
@@ -48,14 +48,14 @@ The team has agreed on the following technology stack and infrastructure directi
 
 Responsibilities are divided into three primary ownership areas to ensure clear accountability:
 
-### Dave — Backend and Data
+### Dave  Backend and Data
 - Authentication and user management.
 - Database design and migrations.
 - Supabase integration and security policies (e.g., Row Level Security).
 - Product and category data services.
 - Cart, checkout, and order business logic.
 
-### Samri — Frontend and User Experience
+### Samri  Frontend and User Experience
 - React application foundation.
 - Shared components and layouts.
 - Buyer marketplace and product interfaces.
@@ -63,7 +63,7 @@ Responsibilities are divided into three primary ownership areas to ensure clear 
 - Seller and administrator interfaces.
 - Responsive design.
 
-### Abe — Seller Operations, Integration and Quality
+### Abe  Seller Operations, Integration and Quality
 - Seller management and approval workflows.
 - Seller-specific business functionality.
 - Administrative management and moderation.
@@ -163,7 +163,7 @@ All code and infrastructure produced for GBI Gebeya must adhere to the following
 - **Single Integrated Application:** All features must live within and integrate into one unified codebase and deployed application.
 - **Modular Architecture:** Maintain a clear separation of concerns between pages, reusable UI components, feature modules, service/data-access logic, and shared utilities. Centralize database access through appropriate services rather than scattering queries inconsistently throughout UI components, while avoiding unnecessary architectural complexity.
 - **Maintainability:** Keep code clean, readable, and consistently organized.
-- **Security and Role-Based Authorization:** Protect user data and strictly enforce permissions through both Supabase Row Level Security (RLS) and application-level route/UI protection—hiding a button alone is not authorization. Specifically:
+- **Security and Role-Based Authorization:** Protect user data and strictly enforce permissions through both Supabase Row Level Security (RLS) and application-level route/UI protectionhiding a button alone is not authorization. Specifically:
   - Buyers must not access seller or administrator functionality.
   - Sellers must only manage their own products and permitted order operations.
   - Administrators must have the necessary privileges to manage platform operations.

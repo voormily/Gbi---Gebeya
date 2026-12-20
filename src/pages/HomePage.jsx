@@ -4,19 +4,18 @@ import EmptyState from '../components/common/EmptyState.jsx';
 import ErrorBanner from '../components/common/ErrorBanner.jsx';
 import LoadingState from '../components/common/LoadingState.jsx';
 import ProductCard from '../components/common/ProductCard.jsx';
+import { useAuth } from '../features/auth/useAuth.js';
 import { listCategories } from '../services/categoryService.js';
 import { listPublicProducts } from '../services/productService.js';
+import {
+  NEUTRAL_CATEGORY_PLACEHOLDER,
+  resolveCategoryImage,
+  sortTopLevelCategories,
+} from '../utils/categoryImages.js';
 import { ROUTES } from '../utils/routes.js';
 
-const CATEGORY_IMAGE_BY_SLUG = {
-  textbooks: '/assets/images/category-textbooks.jpg',
-  electronics: '/assets/images/category-electronics.jpg',
-  'dorm-essentials': '/assets/images/category-dorm-essentials.jpg',
-  clothing: '/assets/images/category-fashion.jpg',
-  'food-and-snacks': '/assets/images/category-food-and-snacks.jpg',
-};
-
 export default function HomePage() {
+  const { isAdmin } = useAuth();
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -29,7 +28,7 @@ export default function HomePage() {
     async function loadHomeData() {
       setLoading(true);
       const [catRes, prodRes] = await Promise.all([
-        listCategories(),
+        listCategories({ topLevelOnly: true }),
         listPublicProducts({ limit: 8, sort: 'newest' }),
       ]);
 
@@ -38,7 +37,7 @@ export default function HomePage() {
       if (catRes.error) {
         setError(catRes.error.message);
       } else {
-        setCategories(catRes.data ?? []);
+        setCategories(sortTopLevelCategories((catRes.data ?? []).filter((cat) => !cat.parent_id)));
       }
 
       if (prodRes.error) {
@@ -99,7 +98,7 @@ export default function HomePage() {
             <h2>Explore Categories</h2>
             <p>Find campus essentials organized by category.</p>
           </div>
-          <Link to={ROUTES.PRODUCTS} className="btn btn-outline">
+          <Link to={ROUTES.CATEGORIES} className="btn btn-outline">
             View All
           </Link>
         </div>
@@ -124,11 +123,13 @@ export default function HomePage() {
               >
                 <div className="category-image">
                   <img
-                    src={
-                      CATEGORY_IMAGE_BY_SLUG[cat.slug] || '/assets/images/category-textbooks.jpg'
-                    }
+                    src={resolveCategoryImage(cat)}
                     alt={cat.name}
                     loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = NEUTRAL_CATEGORY_PLACEHOLDER;
+                    }}
                   />
                 </div>
                 <h3>{cat.name}</h3>
@@ -138,17 +139,19 @@ export default function HomePage() {
         )}
       </section>
 
-      <section className="container">
-        <div className="promo-strip">
-          <div>
-            <h2>Have items to sell on campus?</h2>
-            <p>Apply to become an approved student seller and reach buyers across campus.</p>
+      {!isAdmin ? (
+        <section className="container">
+          <div className="promo-strip">
+            <div>
+              <h2>Have items to sell on campus?</h2>
+              <p>Apply to become an approved student seller and reach buyers across campus.</p>
+            </div>
+            <Link to={ROUTES.SELL} className="btn btn-primary">
+              Start Selling
+            </Link>
           </div>
-          <Link to={ROUTES.SELL} className="btn btn-primary">
-            Start Selling
-          </Link>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       <section className="section container" id="featured">
         <div className="section-heading">

@@ -1,4 +1,4 @@
--- GBI Gebeya — Day 1 Core Row Level Security (RLS) Migration (GGB-29, GGB-46, GGB-45)
+-- GBI Gebeya  Day 1 Core Row Level Security (RLS) Migration (GGB-29, GGB-46, GGB-45)
 -- Enforces role-based access control at the PostgreSQL layer.
 
 -- ============================================================================

@@ -51,7 +51,7 @@ export default function SellerDashboardPage() {
     <>
       <section className="page-header">
         <div className="container">
-          <h1>Seller Studio{store?.store_name ? ` — ${store.store_name}` : ''}</h1>
+          <h1>Seller Studio{store?.store_name ? `  ${store.store_name}` : ''}</h1>
           <p>Manage your published listings, stock quantities, and incoming campus orders.</p>
         </div>
       </section>

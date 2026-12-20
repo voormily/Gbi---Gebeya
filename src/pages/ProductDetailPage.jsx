@@ -14,7 +14,7 @@ const FALLBACK_IMAGE = '/assets/images/product-basket.jpg';
 
 export default function ProductDetailPage() {
   const { id } = useParams();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isAdmin } = useAuth();
   const navigate = useNavigate();
 
   const [product, setProduct] = useState(null);
@@ -173,39 +173,45 @@ export default function ProductDetailPage() {
               </li>
             </ul>
 
-            <div className="product-purchase-row">
-              <div className="qty-stepper" aria-label="Select quantity">
+            {isAdmin ? (
+              <div className="form-status" role="note" style={{ marginBottom: 16 }}>
+                Viewing as Administrator  purchasing is disabled for admin accounts.
+              </div>
+            ) : (
+              <div className="product-purchase-row">
+                <div className="qty-stepper" aria-label="Select quantity">
+                  <button
+                    type="button"
+                    disabled={!inStock || quantity <= 1}
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    aria-label="Decrease quantity"
+                  >
+                    −
+                  </button>
+                  <span>{quantity}</span>
+                  <button
+                    type="button"
+                    disabled={!inStock || quantity >= maxStock}
+                    onClick={() => setQuantity((q) => Math.min(maxStock, q + 1))}
+                    aria-label="Increase quantity"
+                  >
+                    +
+                  </button>
+                </div>
+
                 <button
                   type="button"
-                  disabled={!inStock || quantity <= 1}
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  aria-label="Decrease quantity"
+                  className="btn btn-primary"
+                  disabled={!inStock || adding}
+                  onClick={handleAddToCart}
                 >
-                  −
-                </button>
-                <span>{quantity}</span>
-                <button
-                  type="button"
-                  disabled={!inStock || quantity >= maxStock}
-                  onClick={() => setQuantity((q) => Math.min(maxStock, q + 1))}
-                  aria-label="Increase quantity"
-                >
-                  +
+                  <span className="material-symbols-rounded" aria-hidden="true">
+                    add_shopping_cart
+                  </span>
+                  {adding ? 'Adding...' : inStock ? 'Add to Cart' : 'Out of Stock'}
                 </button>
               </div>
-
-              <button
-                type="button"
-                className="btn btn-primary"
-                disabled={!inStock || adding}
-                onClick={handleAddToCart}
-              >
-                <span className="material-symbols-rounded" aria-hidden="true">
-                  add_shopping_cart
-                </span>
-                {adding ? 'Adding...' : inStock ? 'Add to Cart' : 'Out of Stock'}
-              </button>
-            </div>
+            )}
 
             <div className="seller-box">
               <div>

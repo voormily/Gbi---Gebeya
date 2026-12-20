@@ -1,4 +1,4 @@
-# GBI Gebeya — Free-Tier Deployment & QA Guide
+# GBI Gebeya  Free-Tier Deployment & QA Guide
 
 **Related Jira Issues:** `GGB-72`, `GGB-78`, `GGB-79`, `GGB-80`, `GGB-83`
 

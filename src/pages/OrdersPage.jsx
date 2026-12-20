@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
 import ErrorBanner from '../components/common/ErrorBanner.jsx';
 import LoadingState from '../components/common/LoadingState.jsx';
@@ -13,6 +14,7 @@ export default function OrdersPage() {
   const [cancellingId, setCancellingId] = useState(null);
   const [error, setError] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
+  const [pendingCancelId, setPendingCancelId] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -46,6 +48,13 @@ export default function OrdersPage() {
     }
 
     setReloadTick((t) => t + 1);
+  }
+
+  async function handleConfirmCancel() {
+    if (!pendingCancelId) return;
+    const orderId = pendingCancelId;
+    await handleCancel(orderId);
+    setPendingCancelId(null);
   }
 
   return (
@@ -129,7 +138,7 @@ export default function OrdersPage() {
                       type="button"
                       className="btn btn-sm btn-danger-outline"
                       disabled={cancellingId === order.id}
-                      onClick={() => handleCancel(order.id)}
+                      onClick={() => setPendingCancelId(order.id)}
                     >
                       {cancellingId === order.id ? 'Cancelling...' : 'Cancel Pending Order'}
                     </button>
@@ -140,6 +149,16 @@ export default function OrdersPage() {
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={Boolean(pendingCancelId)}
+        title="Cancel pending order?"
+        message="Are you sure you want to cancel this pending order? Reserved stock will be released."
+        confirmLabel="Cancel Order"
+        busy={Boolean(pendingCancelId && cancellingId === pendingCancelId)}
+        onConfirm={handleConfirmCancel}
+        onCancel={() => setPendingCancelId(null)}
+      />
     </>
   );
 }

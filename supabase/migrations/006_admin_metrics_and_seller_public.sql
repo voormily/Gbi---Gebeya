@@ -1,4 +1,4 @@
--- GBI Gebeya — Admin Dashboard Metrics RPC & Public Seller Profile Enrichment
+-- GBI Gebeya  Admin Dashboard Metrics RPC & Public Seller Profile Enrichment
 -- Covers: GGB-66 (admin summary metrics), GGB-85 (store bio & delivery on public listings)
 -- Run after 001_core_tables.sql .. 005_profile_avatars.sql.
 

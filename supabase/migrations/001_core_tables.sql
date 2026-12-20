@@ -1,4 +1,4 @@
--- GBI Gebeya — Day 1 Core Tables Migration (GGB-29, GGB-46, GGB-45)
+-- GBI Gebeya  Day 1 Core Tables Migration (GGB-29, GGB-46, GGB-45)
 -- Non-destructive migration for Supabase PostgreSQL.
 -- Authentication credentials remain managed by Supabase Auth (auth.users).
 

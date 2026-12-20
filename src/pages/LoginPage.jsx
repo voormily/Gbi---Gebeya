@@ -1,37 +1,93 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ErrorBanner from '../components/common/ErrorBanner.jsx';
+import GoogleSignInButton from '../components/common/GoogleSignInButton.jsx';
+import TurnstileWidget from '../components/common/TurnstileWidget.jsx';
+import { isTurnstileConfigured } from '../utils/turnstile.js';
 import { useAuth } from '../features/auth/useAuth.js';
+import { useResendCooldown } from '../hooks/useResendCooldown.js';
+import { resendVerificationEmail } from '../services/authService.js';
 import { ROUTES } from '../utils/routes.js';
 
 export default function LoginPage() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = location.state?.from || ROUTES.HOME;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState('');
   const [error, setError] = useState('');
   const [helpNote, setHelpNote] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [captchaReset, setCaptchaReset] = useState(0);
+  const { remaining, startCooldown } = useResendCooldown(unconfirmedEmail);
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
     setHelpNote('');
-    setSubmitting(true);
+    setUnconfirmedEmail('');
 
-    const { error: signInError } = await signIn({ email, password });
-    setSubmitting(false);
-
-    if (signInError) {
-      setError(signInError.message);
+    if (isTurnstileConfigured && !captchaToken) {
+      setError('Please complete the security verification check.');
       return;
     }
 
-    navigate(redirectTo, { replace: true });
+    setSubmitting(true);
+
+    const { data, error: signInError } = await signIn({
+      email,
+      password,
+      ...(captchaToken ? { captchaToken } : {}),
+    });
+    setSubmitting(false);
+
+    if (signInError) {
+      setCaptchaReset((n) => n + 1);
+      setError(signInError.message);
+      if (
+        signInError.code === 'email_not_confirmed' ||
+        /email not confirmed/i.test(signInError.message || '')
+      ) {
+        setUnconfirmedEmail(email.trim().toLowerCase());
+      }
+      return;
+    }
+
+    const signedInAsAdmin =
+      data?.profile?.role === 'admin' && data?.profile?.account_status === 'active';
+    const nextPath = location.state?.from || (signedInAsAdmin ? ROUTES.ADMIN : ROUTES.HOME);
+    navigate(nextPath, { replace: true });
+  }
+
+  async function handleResend() {
+    if (!unconfirmedEmail || remaining > 0) return;
+    if (isTurnstileConfigured && !captchaToken) {
+      setError('Please complete the security verification check below before resending.');
+      return;
+    }
+    setResending(true);
+    setError('');
+    const { error: resendError } = await resendVerificationEmail({
+      email: unconfirmedEmail,
+      ...(captchaToken ? { captchaToken } : {}),
+    });
+    setResending(false);
+    setCaptchaReset((n) => n + 1);
+
+    if (resendError) {
+      setError(resendError.message);
+      return;
+    }
+
+    startCooldown(unconfirmedEmail);
+    setHelpNote(
+      `Verification code resent to ${unconfirmedEmail}. Please check your inbox and spam folder.`
+    );
   }
 
   return (
@@ -42,6 +98,38 @@ export default function LoginPage() {
         </header>
 
         <ErrorBanner message={error} onDismiss={() => setError('')} />
+
+        {unconfirmedEmail ? (
+          <div style={{ marginBottom: 12, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+            <Link
+              to={`${ROUTES.VERIFY_EMAIL}?email=${encodeURIComponent(unconfirmedEmail)}`}
+              state={{ email: unconfirmedEmail }}
+              className="enterprise-link"
+              style={{ fontSize: 13 }}
+            >
+              Enter verification code
+            </Link>
+            <button
+              type="button"
+              className="enterprise-link"
+              disabled={resending || remaining > 0}
+              onClick={handleResend}
+              style={{
+                background: 'transparent',
+                padding: 0,
+                fontSize: 13,
+                opacity: resending || remaining > 0 ? 0.55 : 1,
+                cursor: resending || remaining > 0 ? 'not-allowed' : 'pointer',
+              }}
+            >
+              {resending
+                ? 'Sending verification code...'
+                : remaining > 0
+                  ? `Resend code in ${remaining}s`
+                  : 'Resend verification code'}
+            </button>
+          </div>
+        ) : null}
 
         {helpNote ? (
           <div className="form-status success" role="status">
@@ -67,16 +155,9 @@ export default function LoginPage() {
           <div className="form-field">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <label htmlFor="login-password">Password</label>
-              <button
-                type="button"
-                className="enterprise-link"
-                style={{ background: 'transparent', fontSize: 12 }}
-                onClick={() =>
-                  setHelpNote('Contact a marketplace administrator if you need a password reset.')
-                }
-              >
+              <Link to={ROUTES.FORGOT_PASSWORD} className="enterprise-link" style={{ fontSize: 12 }}>
                 Forgot password?
-              </button>
+              </Link>
             </div>
             <div className="password-wrap">
               <input
@@ -101,10 +182,23 @@ export default function LoginPage() {
             </div>
           </div>
 
+          <TurnstileWidget
+            action="login"
+            resetSignal={captchaReset}
+            onVerify={setCaptchaToken}
+            onError={setError}
+          />
+
           <button type="submit" className="enterprise-btn-primary" disabled={submitting}>
             {submitting ? 'Signing In...' : 'Sign In'}
           </button>
         </form>
+
+        <GoogleSignInButton
+          redirectPath={location.state?.from || ROUTES.HOME}
+          disabled={submitting}
+          onError={setError}
+        />
 
         <footer className="enterprise-footer-row">
           <span className="text-muted" style={{ fontSize: 14 }}>

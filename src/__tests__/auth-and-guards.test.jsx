@@ -1,9 +1,17 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import ProductCard from '../components/common/ProductCard.jsx';
+import Navbar from '../components/layout/Navbar.jsx';
 import ProtectedRoute from '../components/layout/ProtectedRoute.jsx';
-import { AuthContext } from '../features/auth/AuthProvider.jsx';
+import { AuthContext } from '../features/auth/authContext.js';
+import ProfilePage from '../pages/ProfilePage.jsx';
 import { ROLES } from '../utils/roles.js';
+
+vi.mock('../services/cartService.js', () => ({
+  getCart: vi.fn().mockResolvedValue({ data: { itemCount: 0 }, error: null }),
+  addToCart: vi.fn(),
+}));
 
 function renderWithAuth(authValue, initialEntry, element) {
   return render(
@@ -113,5 +121,90 @@ describe('ProtectedRoute role & auth guards (GGB-34)', () => {
     );
 
     expect(screen.getByText('Seller Studio')).toBeInTheDocument();
+  });
+
+  it('blocks admin accounts from buyer and seller routes', () => {
+    renderWithAuth(
+      {
+        ...baseAuth,
+        user: { id: 'a1' },
+        profile: {
+          id: 'a1',
+          role: ROLES.ADMIN,
+          seller_status: 'none',
+          account_status: 'active',
+        },
+        isAuthenticated: true,
+        isAdmin: true,
+        isApprovedSeller: false,
+      },
+      '/protected',
+      <ProtectedRoute disallowRoles={[ROLES.ADMIN]}>
+        <div>Buyer Cart</div>
+      </ProtectedRoute>
+    );
+
+    expect(screen.getByText(/Administrator Account Restriction/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Go to Admin Dashboard/i })).toHaveAttribute(
+      'href',
+      '/admin'
+    );
+    expect(screen.queryByText('Buyer Cart')).not.toBeInTheDocument();
+  });
+
+  it('hides buyer and seller actions from admin in Navbar, ProductCard, and ProfilePage', async () => {
+    const adminAuth = {
+      ...baseAuth,
+      user: { id: 'a1' },
+      profile: {
+        id: 'a1',
+        role: ROLES.ADMIN,
+        seller_status: 'none',
+        account_status: 'active',
+        full_name: 'Admin User',
+        email: 'admin@example.com',
+      },
+      isAuthenticated: true,
+      isAdmin: true,
+      isApprovedSeller: false,
+    };
+
+    const { unmount } = render(
+      <AuthContext.Provider value={adminAuth}>
+        <MemoryRouter>
+          <Navbar />
+        </MemoryRouter>
+      </AuthContext.Provider>
+    );
+
+    expect(screen.getByRole('link', { name: /Admin Dashboard/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Seller Approvals/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Categories/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Cart/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Orders$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Sell on GBI Gebeya/i })).not.toBeInTheDocument();
+    unmount();
+
+    const { unmount: unmountCard } = render(
+      <AuthContext.Provider value={adminAuth}>
+        <MemoryRouter>
+          <ProductCard product={{ id: 'p1', title: 'Textbook', price: 300, stock_quantity: 5 }} />
+        </MemoryRouter>
+      </AuthContext.Provider>
+    );
+    expect(screen.queryByRole('button', { name: /Add Textbook to cart/i })).not.toBeInTheDocument();
+    unmountCard();
+
+    render(
+      <AuthContext.Provider value={adminAuth}>
+        <MemoryRouter>
+          <ProfilePage />
+        </MemoryRouter>
+      </AuthContext.Provider>
+    );
+    expect(screen.getByRole('link', { name: /Go to Admin Dashboard/i })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /My Order History/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Apply to Become a Seller/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Seller Status/i)).not.toBeInTheDocument();
   });
 });

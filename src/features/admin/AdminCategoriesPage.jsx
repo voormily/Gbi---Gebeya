@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import EmptyState from '../../components/common/EmptyState.jsx';
 import ErrorBanner from '../../components/common/ErrorBanner.jsx';
 import LoadingState from '../../components/common/LoadingState.jsx';
@@ -10,6 +11,7 @@ import {
   updateCategory,
 } from '../../services/categoryService.js';
 import { ROUTES } from '../../utils/routes.js';
+import { searchCategories } from '../../utils/search.js';
 
 export default function AdminCategoriesPage() {
   const [categories, setCategories] = useState([]);
@@ -28,6 +30,13 @@ export default function AdminCategoriesPage() {
   const [editName, setEditName] = useState('');
   const [editSlug, setEditSlug] = useState('');
   const [editDescription, setEditDescription] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [pendingDelete, setPendingDelete] = useState(null);
+
+  const filteredCategories = useMemo(
+    () => searchCategories(categories, searchQuery),
+    [categories, searchQuery]
+  );
 
   useEffect(() => {
     let active = true;
@@ -125,11 +134,14 @@ export default function AdminCategoriesPage() {
     setReloadTick((t) => t + 1);
   }
 
-  async function handleDelete(category) {
+  async function handleConfirmDelete() {
+    if (!pendingDelete) return;
+    const category = pendingDelete;
     setBusyId(category.id);
     setError('');
     const { error: delError } = await deleteCategory(category.id);
     setBusyId(null);
+    setPendingDelete(null);
 
     if (delError) {
       setError(delError.message);
@@ -164,6 +176,41 @@ export default function AdminCategoriesPage() {
 
         <div className="two-col-layout">
           <div>
+            <div className="category-search-bar">
+              <div className="category-search-input-wrap">
+                <span className="material-symbols-rounded" aria-hidden="true">
+                  search
+                </span>
+                <label htmlFor="admin-category-search" className="visually-hidden">
+                  Search categories
+                </label>
+                <input
+                  id="admin-category-search"
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search categories by name, slug, or description..."
+                />
+                {searchQuery ? (
+                  <button
+                    type="button"
+                    className="category-search-clear"
+                    aria-label="Clear category search"
+                    onClick={() => setSearchQuery('')}
+                  >
+                    <span className="material-symbols-rounded" aria-hidden="true">
+                      close
+                    </span>
+                  </button>
+                ) : null}
+              </div>
+              {!loading && categories.length > 0 ? (
+                <span className="results-count">
+                  {filteredCategories.length} of {categories.length}
+                </span>
+              ) : null}
+            </div>
+
             {loading ? (
               <LoadingState message="Loading categories..." />
             ) : categories.length === 0 ? (
@@ -172,9 +219,15 @@ export default function AdminCategoriesPage() {
                 title="No categories yet"
                 description="Create the first marketplace category using the form."
               />
+            ) : filteredCategories.length === 0 ? (
+              <EmptyState
+                icon="search_off"
+                title="No matching categories"
+                description={`No categories matched "${searchQuery.trim()}". Try another keyword.`}
+              />
             ) : (
               <div className="manage-list">
-                {categories.map((cat) => (
+                {filteredCategories.map((cat) => (
                   <article key={cat.id} className="manage-row">
                     {editingId === cat.id ? (
                       <form
@@ -268,7 +321,7 @@ export default function AdminCategoriesPage() {
                             type="button"
                             className="btn btn-sm btn-danger-outline"
                             disabled={busyId === cat.id}
-                            onClick={() => handleDelete(cat)}
+                            onClick={() => setPendingDelete(cat)}
                           >
                             Delete
                           </button>
@@ -324,6 +377,20 @@ export default function AdminCategoriesPage() {
           </form>
         </div>
       </section>
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete category?"
+        message={
+          pendingDelete
+            ? `Are you sure you want to delete "${pendingDelete.name}"? This action cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete Category"
+        busy={Boolean(pendingDelete && busyId === pendingDelete.id)}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import EmptyState from '../components/common/EmptyState.jsx';
 import ErrorBanner from '../components/common/ErrorBanner.jsx';
@@ -6,11 +6,13 @@ import LoadingState from '../components/common/LoadingState.jsx';
 import ProductCard from '../components/common/ProductCard.jsx';
 import { listCategories } from '../services/categoryService.js';
 import { listPublicProducts } from '../services/productService.js';
+import { sortTopLevelCategories } from '../utils/categoryImages.js';
 import { ROUTES } from '../utils/routes.js';
 
 export default function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [categories, setCategories] = useState([]);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -26,17 +28,62 @@ export default function ProductsPage() {
   useEffect(() => {
     listCategories().then(({ data }) => {
       setCategories(data ?? []);
+      setCategoriesLoaded(true);
     });
   }, []);
 
+  const {
+    topLevelCategories,
+    activeParentId,
+    activeParent,
+    subcategories,
+    activeCategoryIds,
+  } = useMemo(() => {
+    const byId = new Map(categories.map((c) => [c.id, c]));
+    const topLevel = sortTopLevelCategories(categories.filter((c) => !c.parent_id));
+    const childrenByParent = new Map();
+
+    for (const cat of categories) {
+      if (!cat.parent_id) continue;
+      if (!childrenByParent.has(cat.parent_id)) {
+        childrenByParent.set(cat.parent_id, []);
+      }
+      childrenByParent.get(cat.parent_id).push(cat);
+    }
+
+    const selectedObj = selectedCategory ? byId.get(selectedCategory) ?? null : null;
+    const parentId = selectedObj ? selectedObj.parent_id || selectedObj.id : '';
+    const parent = parentId ? byId.get(parentId) ?? null : null;
+    const subs = parentId ? childrenByParent.get(parentId) ?? [] : [];
+
+    let ids = null;
+    if (selectedCategory) {
+      if (selectedObj && !selectedObj.parent_id) {
+        ids = [selectedObj.id, ...subs.map((s) => s.id)];
+      } else {
+        ids = [selectedCategory];
+      }
+    }
+
+    return {
+      topLevelCategories: topLevel,
+      activeParentId: parentId,
+      activeParent: parent,
+      subcategories: subs,
+      activeCategoryIds: ids,
+    };
+  }, [categories, selectedCategory]);
+
   useEffect(() => {
+    if (selectedCategory && !categoriesLoaded) return;
+
     let active = true;
 
     async function loadProducts() {
       setLoading(true);
       setError('');
       const { data, error: fetchError } = await listPublicProducts({
-        categoryId: selectedCategory || null,
+        categoryIds: activeCategoryIds,
         search: searchQuery,
         minPrice: minPrice !== '' ? minPrice : null,
         maxPrice: maxPrice !== '' ? maxPrice : null,
@@ -59,7 +106,7 @@ export default function ProductsPage() {
     return () => {
       active = false;
     };
-  }, [selectedCategory, searchQuery, sort, minPrice, maxPrice, inStockOnly]);
+  }, [selectedCategory, categoriesLoaded, activeCategoryIds, searchQuery, sort, minPrice, maxPrice, inStockOnly]);
 
   function updateParam(key, value) {
     const next = new URLSearchParams(searchParams);
@@ -111,11 +158,11 @@ export default function ProductsPage() {
             >
               All Categories
             </button>
-            {categories.map((cat) => (
+            {topLevelCategories.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
-                className={`filter-pill ${selectedCategory === cat.id ? 'active' : ''}`}
+                className={`filter-pill ${activeParentId === cat.id ? 'active' : ''}`}
                 onClick={() => updateParam('category', cat.id)}
               >
                 {cat.name}
@@ -139,6 +186,32 @@ export default function ProductsPage() {
             </label>
           </div>
         </div>
+
+        {subcategories.length > 0 ? (
+          <div
+            className="filter-pills sub-filter-pills"
+            role="group"
+            aria-label={`Filter ${activeParent?.name || 'category'} subcategories`}
+          >
+            <button
+              type="button"
+              className={`filter-pill filter-pill--sub ${selectedCategory === activeParentId ? 'active' : ''}`}
+              onClick={() => updateParam('category', activeParentId)}
+            >
+              All {activeParent?.name}
+            </button>
+            {subcategories.map((sub) => (
+              <button
+                key={sub.id}
+                type="button"
+                className={`filter-pill filter-pill--sub ${selectedCategory === sub.id ? 'active' : ''}`}
+                onClick={() => updateParam('category', sub.id)}
+              >
+                {sub.name}
+              </button>
+            ))}
+          </div>
+        ) : null}
 
         <div className="filter-bar">
           <div className="form-field">

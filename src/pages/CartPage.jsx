@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import ConfirmDialog from '../components/common/ConfirmDialog.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
 import ErrorBanner from '../components/common/ErrorBanner.jsx';
 import LoadingState from '../components/common/LoadingState.jsx';
@@ -20,6 +21,7 @@ export default function CartPage() {
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
+  const [pendingAction, setPendingAction] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -86,6 +88,16 @@ export default function CartPage() {
     setReloadTick((t) => t + 1);
   }
 
+  async function handleConfirmAction() {
+    if (!pendingAction) return;
+    if (pendingAction.type === 'remove') {
+      await handleRemove(pendingAction.productId);
+    } else if (pendingAction.type === 'clear') {
+      await handleClear();
+    }
+    setPendingAction(null);
+  }
+
   return (
     <>
       <section className="page-header">
@@ -138,7 +150,9 @@ export default function CartPage() {
                       <p className="cart-item-meta">
                         Unit price: {formatPrice(product.price)} · {stock} available
                       </p>
-                      <p className="cart-item-price">Subtotal: {formatPrice(item.line_subtotal)}</p>
+                      <p className="cart-item-price">
+                        Subtotal: {formatPrice(item.line_subtotal)}
+                      </p>
                     </div>
 
                     <div className="cart-item-actions">
@@ -166,7 +180,13 @@ export default function CartPage() {
                         type="button"
                         className="btn btn-sm btn-danger-outline"
                         disabled={disabled}
-                        onClick={() => handleRemove(item.product_id)}
+                        onClick={() =>
+                          setPendingAction({
+                            type: 'remove',
+                            productId: item.product_id,
+                            title: product.title || 'this item',
+                          })
+                        }
                       >
                         Remove
                       </button>
@@ -197,7 +217,7 @@ export default function CartPage() {
                   type="button"
                   className="btn btn-outline"
                   disabled={busyId === 'all'}
-                  onClick={handleClear}
+                  onClick={() => setPendingAction({ type: 'clear' })}
                 >
                   Clear Cart
                 </button>
@@ -206,6 +226,22 @@ export default function CartPage() {
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        title={pendingAction?.type === 'clear' ? 'Clear shopping cart?' : 'Remove item from cart?'}
+        message={
+          pendingAction?.type === 'clear'
+            ? 'Are you sure you want to remove all items from your shopping cart?'
+            : pendingAction
+              ? `Are you sure you want to remove "${pendingAction.title}" from your cart?`
+              : ''
+        }
+        confirmLabel={pendingAction?.type === 'clear' ? 'Clear Cart' : 'Remove Item'}
+        busy={Boolean(busyId)}
+        onConfirm={handleConfirmAction}
+        onCancel={() => setPendingAction(null)}
+      />
     </>
   );
 }

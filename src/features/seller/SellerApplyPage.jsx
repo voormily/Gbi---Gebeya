@@ -7,8 +7,15 @@ import {
   submitSellerApplication,
   updateSellerStoreProfile,
 } from '../../services/sellerService.js';
+import { uploadVerificationDocument } from '../../services/storageService.js';
 import { SELLER_STATUS } from '../../utils/roles.js';
 import { ROUTES } from '../../utils/routes.js';
+import {
+  normalizeEthiopianPhone,
+  validateEmail,
+  validateEthiopianPhone,
+  validateRequiredText,
+} from '../../utils/validation.js';
 import { useAuth } from '../auth/useAuth.js';
 
 const MAX_DOC_BYTES = 10 * 1024 * 1024;
@@ -92,6 +99,7 @@ export default function SellerApplyPage() {
   const [contactPhone, setContactPhone] = useState(() => profile?.phone || '');
   const [businessDescription, setBusinessDescription] = useState('');
   const [docFileName, setDocFileName] = useState('');
+  const [docFile, setDocFile] = useState(null);
   const [deliveryAvailable, setDeliveryAvailable] = useState(false);
   const [agreedTerms, setAgreedTerms] = useState(false);
 
@@ -138,6 +146,7 @@ export default function SellerApplyPage() {
 
     setError('');
     setDocFileName(file.name);
+    setDocFile(file);
   }
 
   function handleClearForm() {
@@ -151,6 +160,7 @@ export default function SellerApplyPage() {
     setContactPhone(profile?.phone || '');
     setBusinessDescription('');
     setDocFileName('');
+    setDocFile(null);
     setDeliveryAvailable(false);
     setAgreedTerms(false);
     setError('');
@@ -163,7 +173,8 @@ export default function SellerApplyPage() {
     if (primaryCategory) meta.push(`Category: ${primaryCategory}`);
     if (firstName || surname) meta.push(`Contact: ${`${firstName} ${surname}`.trim()}`);
     if (contactEmail) meta.push(`Email: ${contactEmail.trim()}`);
-    if (contactPhone) meta.push(`Phone: ${contactPhone.trim()}`);
+    if (contactPhone) meta.push(`Phone: ${normalizeEthiopianPhone(contactPhone)}`);
+    if (docFileName) meta.push(`Verification Doc: ${docFileName}`);
     if (docFileName) meta.push(`Verification Doc: ${docFileName}`);
     if (meta.length) parts.push(`[${meta.join(' | ')}]`);
     return parts.filter(Boolean).join('\n');
@@ -174,17 +185,54 @@ export default function SellerApplyPage() {
     setError('');
     setStatusMessage('');
 
+    const storeErr = validateRequiredText(storeName, 'Business / Store Name', 2);
+    if (storeErr) {
+      setError(storeErr);
+      return;
+    }
+
+    const pickupErr = validateRequiredText(campusPickupLocation, 'Campus pickup location', 2);
+    if (pickupErr) {
+      setError(pickupErr);
+      return;
+    }
+
+    const emailErr = validateEmail(contactEmail);
+    if (emailErr) {
+      setError(emailErr);
+      return;
+    }
+
+    const phoneErr = validateEthiopianPhone(contactPhone, { required: true });
+    if (phoneErr) {
+      setError(phoneErr);
+      return;
+    }
+
     if (!agreedTerms) {
       setError('Please confirm that your details are accurate and agree to the Merchant Terms.');
       return;
     }
 
     setSaving(true);
+    let verificationDocPath = '';
+    if (docFile) {
+      const { data: uploadedDoc } = await uploadVerificationDocument(docFile);
+      if (uploadedDoc?.path) {
+        verificationDocPath = uploadedDoc.path;
+      }
+    }
+
     const { data, error: saveError } = await submitSellerApplication({
       storeName,
       campusPickupLocation,
       bio: buildStructuredBio(),
       deliveryAvailable,
+      businessType,
+      primaryCategory,
+      contactEmail: contactEmail.trim(),
+      contactPhone: normalizeEthiopianPhone(contactPhone),
+      verificationDocPath,
     });
     setSaving(false);
 
@@ -596,8 +644,12 @@ export default function SellerApplyPage() {
                   inputMode="tel"
                   value={contactPhone}
                   onChange={(e) => setContactPhone(e.target.value)}
-                  placeholder="+251 911 000 000"
+                  placeholder="0911223344 or +251911223344"
+                  aria-describedby="merchant-phone-hint"
                 />
+                <span id="merchant-phone-hint" className="text-muted" style={{ fontSize: 12 }}>
+                  10 digits starting with 09/07, or 12 digits starting with +251
+                </span>
               </div>
             </div>
           </div>

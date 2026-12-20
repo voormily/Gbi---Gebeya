@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth.js';
 import { getCart } from '../../services/cartService.js';
-import { ROUTES } from '../../utils/routes.js';
+import { listPublicProducts } from '../../services/productService.js';
+import { formatPrice, getUserInitials } from '../../utils/roles.js';
+import { productDetailPath, ROUTES } from '../../utils/routes.js';
 
 export default function Navbar() {
   const { isAuthenticated, isAdmin, isApprovedSeller, profile, signOut } = useAuth();
@@ -12,13 +14,18 @@ export default function Navbar() {
   const urlSearch = searchParams.get('search') || '';
   const [searchDraft, setSearchDraft] = useState(null);
   const searchText = searchDraft ?? urlSearch;
+  const [suggestions, setSuggestions] = useState([]);
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(-1);
+  const searchWrapRef = useRef(null);
   const navigate = useNavigate();
 
   useEffect(() => {
     let active = true;
 
     async function loadCartCount() {
-      if (!isAuthenticated) {
+      if (!isAuthenticated || isAdmin) {
         if (active) setCartCount(0);
         return;
       }
@@ -36,7 +43,89 @@ export default function Navbar() {
       active = false;
       window.removeEventListener('gbi-cart-updated', handleUpdate);
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, isAdmin]);
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (searchWrapRef.current && !searchWrapRef.current.contains(event.target)) {
+        setSuggestionsOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const trimmed = (searchDraft ?? '').trim();
+    if (!trimmed) {
+      return undefined;
+    }
+
+    let active = true;
+
+    const timerId = window.setTimeout(async () => {
+      setSuggestionsLoading(true);
+      const { data, error } = await listPublicProducts({
+        search: trimmed,
+        inStockOnly: true,
+        limit: 6,
+      });
+      if (!active) return;
+      setSuggestionsLoading(false);
+      if (!error) {
+        setSuggestions(data ?? []);
+        setActiveSuggestionIdx(-1);
+      } else {
+        setSuggestions([]);
+      }
+    }, 200);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timerId);
+    };
+  }, [searchDraft]);
+
+  function handleSearchChange(value) {
+    setSearchDraft(value);
+    if (!value.trim()) {
+      setSuggestions([]);
+      setSuggestionsOpen(false);
+      setSuggestionsLoading(false);
+    } else {
+      setSuggestionsLoading(true);
+      setSuggestionsOpen(true);
+    }
+  }
+
+  function handleSelectSuggestion(product) {
+    setSuggestionsOpen(false);
+    setSearchDraft(null);
+    setMenuOpen(false);
+    navigate(productDetailPath(product.id));
+  }
+
+  function handleSearchKeyDown(event) {
+    if (!suggestionsOpen || suggestions.length === 0) {
+      if (event.key === 'Escape') {
+        setSuggestionsOpen(false);
+      }
+      return;
+    }
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveSuggestionIdx((prev) => (prev + 1) % suggestions.length);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveSuggestionIdx((prev) => (prev <= 0 ? suggestions.length - 1 : prev - 1));
+    } else if (event.key === 'Escape') {
+      setSuggestionsOpen(false);
+    } else if (event.key === 'Enter' && activeSuggestionIdx >= 0) {
+      event.preventDefault();
+      handleSelectSuggestion(suggestions[activeSuggestionIdx]);
+    }
+  }
 
   function handleSearchSubmit(event) {
     event.preventDefault();
@@ -45,6 +134,7 @@ export default function Navbar() {
       ? `${ROUTES.PRODUCTS}?search=${encodeURIComponent(trimmed)}`
       : ROUTES.PRODUCTS;
     setSearchDraft(null);
+    setSuggestionsOpen(false);
     setMenuOpen(false);
     navigate(target);
   }
@@ -71,26 +161,90 @@ export default function Navbar() {
             GBI <span>Gebeya</span>
           </Link>
 
-          <form
-            className="search-box"
-            role="search"
-            aria-label="Search marketplace"
-            onSubmit={handleSearchSubmit}
-          >
-            <span className="material-symbols-rounded" aria-hidden="true">
-              search
-            </span>
-            <label htmlFor="header-product-search" className="visually-hidden">
-              Search campus products
-            </label>
-            <input
-              id="header-product-search"
-              type="search"
-              value={searchText}
-              onChange={(e) => setSearchDraft(e.target.value)}
-              placeholder="Search textbooks, electronics, dorm essentials..."
-            />
-          </form>
+          <div className="search-box-wrap" ref={searchWrapRef}>
+            <form
+              className="search-box"
+              role="search"
+              aria-label="Search marketplace"
+              onSubmit={handleSearchSubmit}
+            >
+              <span className="material-symbols-rounded" aria-hidden="true">
+                search
+              </span>
+              <label htmlFor="header-product-search" className="visually-hidden">
+                Search campus products
+              </label>
+              <input
+                id="header-product-search"
+                type="search"
+                autoComplete="off"
+                aria-autocomplete="list"
+                aria-expanded={suggestionsOpen}
+                aria-controls="header-search-suggestions"
+                value={searchText}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                onFocus={() => {
+                  if (searchText.trim() && (suggestions.length > 0 || suggestionsLoading)) {
+                    setSuggestionsOpen(true);
+                  }
+                }}
+                onKeyDown={handleSearchKeyDown}
+                placeholder="Search textbooks, electronics, dorm essentials..."
+              />
+            </form>
+
+            {suggestionsOpen && searchText.trim() ? (
+              <div
+                id="header-search-suggestions"
+                className="search-suggestions"
+                role="listbox"
+                aria-label="Available product suggestions"
+              >
+                {suggestionsLoading ? (
+                  <div className="search-suggestions__status">Searching available products...</div>
+                ) : suggestions.length === 0 ? (
+                  <div className="search-suggestions__status">
+                    No available products matching &ldquo;{searchText.trim()}&rdquo;
+                  </div>
+                ) : (
+                  <>
+                    {suggestions.map((item, idx) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="option"
+                        aria-selected={idx === activeSuggestionIdx}
+                        className={`search-suggestion-item ${idx === activeSuggestionIdx ? 'is-active' : ''}`}
+                        onClick={() => handleSelectSuggestion(item)}
+                      >
+                        <img
+                          src={item.image_url || '/assets/images/product-basket.jpg'}
+                          alt=""
+                          className="search-suggestion-item__thumb"
+                        />
+                        <span className="search-suggestion-item__body">
+                          <span className="search-suggestion-item__title">{item.title}</span>
+                          <span className="search-suggestion-item__meta">
+                            {item.category?.name || 'Marketplace'} · {item.stock_quantity} in stock
+                          </span>
+                        </span>
+                        <span className="search-suggestion-item__price">
+                          {formatPrice(item.price)}
+                        </span>
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className="search-suggestion-footer"
+                      onClick={handleSearchSubmit}
+                    >
+                      View all results for &ldquo;{searchText.trim()}&rdquo;
+                    </button>
+                  </>
+                )}
+              </div>
+            ) : null}
+          </div>
 
           <div className="header-actions">
             {isAuthenticated ? (
@@ -100,37 +254,56 @@ export default function Navbar() {
                   className="header-action"
                   onClick={() => setMenuOpen(false)}
                 >
-                  <span className="material-symbols-rounded" aria-hidden="true">
-                    person
-                  </span>
+                  {profile?.profile_image_url ? (
+                    <img src={profile.profile_image_url} alt="" className="header-avatar" />
+                  ) : (
+                    <span className="header-avatar-initials" aria-hidden="true">
+                      {getUserInitials(profile?.full_name, profile?.email)}
+                    </span>
+                  )}
                   <span className="action-label">
                     {profile?.full_name?.split(' ')[0] || 'Account'}
                   </span>
                 </Link>
 
-                <Link
-                  to={ROUTES.ORDERS}
-                  className="header-action"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  <span className="material-symbols-rounded" aria-hidden="true">
-                    receipt_long
-                  </span>
-                  <span className="action-label">Orders</span>
-                </Link>
+                {!isAdmin ? (
+                  <>
+                    <Link
+                      to={ROUTES.ORDERS}
+                      className="header-action"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      <span className="material-symbols-rounded" aria-hidden="true">
+                        receipt_long
+                      </span>
+                      <span className="action-label">Orders</span>
+                    </Link>
 
-                <Link
-                  to={ROUTES.CART}
-                  className="header-action"
-                  onClick={() => setMenuOpen(false)}
-                  aria-label={`Shopping cart (${cartCount} items)`}
-                >
-                  <span className="material-symbols-rounded" aria-hidden="true">
-                    shopping_cart
-                  </span>
-                  <span className="action-label">Cart</span>
-                  {cartCount > 0 ? <span className="cart-count">{cartCount}</span> : null}
-                </Link>
+                    <Link
+                      to={ROUTES.CART}
+                      className="header-action"
+                      onClick={() => setMenuOpen(false)}
+                      aria-label={`Shopping cart (${cartCount} items)`}
+                    >
+                      <span className="material-symbols-rounded" aria-hidden="true">
+                        shopping_cart
+                      </span>
+                      <span className="action-label">Cart</span>
+                      {cartCount > 0 ? <span className="cart-count">{cartCount}</span> : null}
+                    </Link>
+                  </>
+                ) : (
+                  <Link
+                    to={ROUTES.ADMIN}
+                    className="header-action"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <span className="material-symbols-rounded" aria-hidden="true">
+                      admin_panel_settings
+                    </span>
+                    <span className="action-label">Admin</span>
+                  </Link>
+                )}
 
                 <button
                   type="button"
@@ -198,12 +371,12 @@ export default function Navbar() {
               <NavLink to={ROUTES.PRODUCTS} onClick={() => setMenuOpen(false)}>
                 Marketplace
               </NavLink>
-              {isAuthenticated ? (
+              {isAuthenticated && !isAdmin ? (
                 <NavLink to={ROUTES.SELL} onClick={() => setMenuOpen(false)}>
                   {isApprovedSeller ? 'Seller Onboarding' : 'Sell on GBI Gebeya'}
                 </NavLink>
               ) : null}
-              {isApprovedSeller ? (
+              {!isAdmin && isApprovedSeller ? (
                 <>
                   <NavLink to={ROUTES.SELLER_DASHBOARD} onClick={() => setMenuOpen(false)}>
                     Seller Studio
@@ -234,7 +407,7 @@ export default function Navbar() {
             {profile ? (
               <span className="nav-role-badge">
                 Role: {profile.role}
-                {profile.seller_status !== 'none' ? ` (${profile.seller_status})` : ''}
+                {!isAdmin && profile.seller_status !== 'none' ? ` (${profile.seller_status})` : ''}
               </span>
             ) : null}
           </div>

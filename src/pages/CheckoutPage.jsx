@@ -8,6 +8,7 @@ import { getCart } from '../services/cartService.js';
 import { createOrderFromCart } from '../services/orderService.js';
 import { FULFILLMENT_METHODS, formatPrice } from '../utils/roles.js';
 import { ROUTES } from '../utils/routes.js';
+import { validateEthiopianPhone, validateRequiredText } from '../utils/validation.js';
 
 export default function CheckoutPage() {
   const { profile } = useAuth();
@@ -58,6 +59,19 @@ export default function CheckoutPage() {
   async function handleSubmit(event) {
     event.preventDefault();
     setError('');
+
+    const locationErr = validateRequiredText(meetupLocation, 'Campus meetup location', 2);
+    if (locationErr) {
+      setError(locationErr);
+      return;
+    }
+
+    const phoneErr = validateEthiopianPhone(contactPhone, { required: true });
+    if (phoneErr) {
+      setError(phoneErr);
+      return;
+    }
+
     setSubmitting(true);
 
     const { data, error: orderError } = await createOrderFromCart({
@@ -143,7 +157,7 @@ export default function CheckoutPage() {
           <h1>Campus Checkout</h1>
           <p>
             Select a campus handoff option and confirm your order. No online payment gateway is
-            required—payment is arranged during campus handoff.
+            requiredpayment is arranged during campus handoff.
           </p>
         </div>
       </section>
@@ -168,7 +182,7 @@ export default function CheckoutPage() {
                   onChange={(e) => setFulfillmentMethod(e.target.value)}
                 />
                 <span>
-                  <strong>Campus Pickup</strong> — Meet seller at an agreed campus spot
+                  <strong>Campus Pickup</strong>  Meet seller at an agreed campus spot
                   {!allSupportPickup ? ' (not available for all cart items)' : ''}
                 </span>
               </label>
@@ -183,7 +197,7 @@ export default function CheckoutPage() {
                   onChange={(e) => setFulfillmentMethod(e.target.value)}
                 />
                 <span>
-                  <strong>Seller-Arranged Delivery</strong> — Seller delivers on campus
+                  <strong>Seller-Arranged Delivery</strong>  Seller delivers on campus
                   {!allSupportDelivery ? ' (not offered for all cart items)' : ''}
                 </span>
               </label>
@@ -208,11 +222,14 @@ export default function CheckoutPage() {
                 id="checkout-phone"
                 type="tel"
                 required
-                minLength={7}
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
-                placeholder="+251 911 000 000"
+                placeholder="0911223344 or +251911223344"
+                aria-describedby="checkout-phone-hint"
               />
+              <span id="checkout-phone-hint" className="text-muted" style={{ fontSize: 12 }}>
+                10 digits starting with 09/07, or 12 digits starting with +251
+              </span>
             </div>
 
             <div className="form-field">

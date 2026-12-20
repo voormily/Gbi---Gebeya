@@ -1,8 +1,23 @@
 {
   "name": "gbi-gebeya",
-  "private": true,
   "version": "0.1.0",
+  "private": true,
+  "description": "A university-focused campus marketplace connecting student **buyers**, approved **sellers**, and **administrators** within the university community.",
+  "homepage": "https://github.com/voormily/Gbi---Gebeya#readme",
+  "bugs": {
+    "url": "https://github.com/voormily/Gbi---Gebeya/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/voormily/Gbi---Gebeya.git"
+  },
+  "license": "ISC",
+  "author": "",
   "type": "module",
+  "main": "eslint.config.js",
+  "directories": {
+    "doc": "docs"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",

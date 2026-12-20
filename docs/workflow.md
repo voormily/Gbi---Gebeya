@@ -1,4 +1,4 @@
-# GBI Gebeya — Team Git, Review & Jira Workflow
+# GBI Gebeya  Team Git, Review & Jira Workflow
 
 **Related Jira Issues:** `GGB-14`, `GGB-19`, `GGB-82`
 
@@ -7,9 +7,9 @@
 - **`main`**: Protected production branch auto-deployed to Cloudflare Pages. Never push directly to `main`.
 - **`dev`**: Shared integration branch where all features are merged and verified before promoting `dev` → `main`.
 - **Developer Branches**:
-  - `Dave` — Backend, Supabase migrations, RLS & services
-  - `Samri` — Frontend foundation, design system, buyer & auth UI
-  - `Abe` — Seller/Admin workflows, QA/tests, CI/CD & documentation
+  - `Dave`  Backend, Supabase migrations, RLS & services
+  - `Samri`  Frontend foundation, design system, buyer & auth UI
+  - `Abe`  Seller/Admin workflows, QA/tests, CI/CD & documentation
 
 ## 2. Pull Requests & Review Rotation
 

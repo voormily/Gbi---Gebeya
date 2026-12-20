@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import EmptyState from '../../components/common/EmptyState.jsx';
 import ErrorBanner from '../../components/common/ErrorBanner.jsx';
 import LoadingState from '../../components/common/LoadingState.jsx';
@@ -22,6 +23,7 @@ export default function SellerProductsPage() {
   const [error, setError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
+  const [pendingDelete, setPendingDelete] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -82,12 +84,15 @@ export default function SellerProductsPage() {
     setReloadTick((t) => t + 1);
   }
 
-  async function handleDelete(product) {
+  async function handleConfirmDelete() {
+    if (!pendingDelete) return;
+    const product = pendingDelete;
     setBusyId(product.id);
     setError('');
     setStatusMessage('');
     const { error: delError } = await deleteProduct(product.id);
     setBusyId(null);
+    setPendingDelete(null);
 
     if (delError) {
       setError(delError.message);
@@ -206,7 +211,7 @@ export default function SellerProductsPage() {
                     type="button"
                     className="btn btn-sm btn-danger-outline"
                     disabled={busyId === product.id}
-                    onClick={() => handleDelete(product)}
+                    onClick={() => setPendingDelete(product)}
                   >
                     Delete
                   </button>
@@ -216,6 +221,20 @@ export default function SellerProductsPage() {
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete product listing?"
+        message={
+          pendingDelete
+            ? `Are you sure you want to delete "${pendingDelete.title}"? This action cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete Product"
+        busy={Boolean(pendingDelete && busyId === pendingDelete.id)}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </>
   );
 }
