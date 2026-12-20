@@ -11,11 +11,15 @@ export const supabase = isSupabaseConfigured
 
 export function requireSupabase() {
   if (!supabase) {
+    if (import.meta.env?.DEV) {
+      console.warn(
+        'Backend client is not configured. Copy .env.example to .env and set the required client environment variables.'
+      );
+    }
     return {
       client: null,
       error: {
-        message:
-          'Supabase is not configured. Copy .env.example to .env and set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.',
+        message: 'Service is temporarily unavailable. Please try again later.',
       },
     };
   }

@@ -1,5 +1,8 @@
 import { requireSupabase } from './supabaseClient.js';
 
+const INTERNAL_ERROR_PATTERN =
+  /supabase|sql\s*editor|migration|bucket|row-level security|\brls\b|policy|schema cache|pgrst|relation\s+"|column\s+"|function\s+public\.|syntax error|permission denied for|foreign key|violates\s+|service_role|anon[\s_-]*key|\.env|jwt\s+secret|postgrest/i;
+
 export function ok(data) {
   return { data, error: null };
 }
@@ -8,13 +11,22 @@ export function fail(message, code = undefined) {
   return { data: null, error: code ? { message, code } : { message } };
 }
 
-export function normalizeError(error, fallbackMessage) {
+export function normalizeError(error, fallbackMessage = 'Something went wrong. Please try again.') {
   if (!error) return fail(fallbackMessage);
-  return fail(error.message || fallbackMessage, error.code);
+
+  const rawMessage = typeof error.message === 'string' ? error.message.trim() : '';
+  if (!rawMessage || INTERNAL_ERROR_PATTERN.test(rawMessage)) {
+    if (import.meta.env?.DEV) {
+      console.error('[service error masked]', error);
+    }
+    return fail(fallbackMessage, error.code);
+  }
+
+  return fail(rawMessage, error.code);
 }
 
 /**
- * Runs a Supabase operation after ensuring the client is configured.
+ * Runs a backend operation after ensuring the client is configured.
  * @param {(client: import('@supabase/supabase-js').SupabaseClient) => Promise<{data: any, error: any}>} handler
  */
 export async function withClient(handler) {
@@ -23,7 +35,7 @@ export async function withClient(handler) {
   try {
     return await handler(client);
   } catch (err) {
-    return normalizeError(err, 'Unexpected Supabase client error.');
+    return normalizeError(err, 'Unable to complete the request right now. Please try again.');
   }
 }
 

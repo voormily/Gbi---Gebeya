@@ -1,3 +1,5 @@
+import { canTransitionOrderStatus, ORDER_STATUS } from '../utils/roles.js';
+import { normalizeEthiopianPhone, validateEthiopianPhone } from '../utils/validation.js';
 import { fail, getAuthenticatedUserId, normalizeError, ok, withClient } from './serviceHelpers.js';
 
 export async function createOrderFromCart({
@@ -12,15 +14,16 @@ export async function createOrderFromCart({
   if (!String(meetupLocation || '').trim() || String(meetupLocation).trim().length < 2) {
     return fail('Meetup or campus location is required.');
   }
-  if (!String(contactPhone || '').trim() || String(contactPhone).trim().length < 7) {
-    return fail('A valid contact phone number is required.');
+  const phoneError = validateEthiopianPhone(contactPhone, { required: true });
+  if (phoneError) {
+    return fail(phoneError);
   }
 
   return withClient(async (client) => {
     const { data: orderId, error } = await client.rpc('place_order', {
       p_fulfillment_method: fulfillmentMethod,
       p_meetup_location: String(meetupLocation).trim(),
-      p_contact_phone: String(contactPhone).trim(),
+      p_contact_phone: normalizeEthiopianPhone(contactPhone),
       p_note: note ? String(note).trim() : null,
     });
 
@@ -107,5 +110,27 @@ export async function listSellerOrderItems() {
     const { data, error } = await client.rpc('get_seller_order_items');
     if (error) return normalizeError(error, 'Unable to load seller orders.');
     return ok(data ?? []);
+  });
+}
+
+const VALID_ORDER_STATUSES = new Set(Object.values(ORDER_STATUS));
+
+export async function updateOrderStatus(orderId, nextStatus, currentStatus = null) {
+  if (!orderId) return fail('Order ID is required.');
+  if (!VALID_ORDER_STATUSES.has(nextStatus)) {
+    return fail(`Invalid order status "${nextStatus}".`);
+  }
+  if (currentStatus !== null && !canTransitionOrderStatus(currentStatus, nextStatus)) {
+    return fail(`Invalid order status transition from "${currentStatus}" to "${nextStatus}".`);
+  }
+
+  return withClient(async (client) => {
+    const { data, error } = await client.rpc('update_order_status', {
+      p_order_id: orderId,
+      p_new_status: nextStatus,
+    });
+
+    if (error) return normalizeError(error, 'Unable to update order status.');
+    return ok(data);
   });
 }
