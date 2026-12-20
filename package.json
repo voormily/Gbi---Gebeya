@@ -1,20 +1,49 @@
 {
   "name": "gbi-gebeya",
-  "private": true,
   "version": "0.1.0",
+  "private": true,
+  "description": "A university-focused campus marketplace connecting student **buyers**, approved **sellers**, and **administrators** within the university community.",
+  "homepage": "https://github.com/voormily/Gbi---Gebeya#readme",
+  "bugs": {
+    "url": "https://github.com/voormily/Gbi---Gebeya/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/voormily/Gbi---Gebeya.git"
+  },
+  "license": "ISC",
+  "author": "",
   "type": "module",
+  "main": "eslint.config.js",
+  "directories": {
+    "doc": "docs"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "vitest run"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
     "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^6.2.0"
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "jsdom": "^31.3.0",
+    "prettier": "^3.10.3",
+    "vite": "^6.2.0",
+    "vitest": "^5.1.2"
   }
 }
