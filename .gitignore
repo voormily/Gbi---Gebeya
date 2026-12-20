@@ -36,4 +36,6 @@ Thumbs.db
 Desktop.ini
 
 # Private project execution plans
+execution-pack/
 GBI-Gebeya-Execution-Plan/
+.impeccable/ 
