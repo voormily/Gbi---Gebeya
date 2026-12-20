@@ -1,0 +1,239 @@
+/* Hero section */
+.hero {
+  padding-block: 35px 15px;
+}
+
+.hero-banner {
+  min-height: 430px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  position: relative;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(13, 43, 32, 0.96) 0%,
+      rgba(13, 43, 32, 0.83) 45%,
+      rgba(13, 43, 32, 0.14) 100%
+    ),
+    url('/assets/images/hero-banner.jpg') center/cover no-repeat;
+  display: flex;
+  align-items: center;
+}
+
+.hero-content {
+  padding: 55px;
+  max-width: 610px;
+  color: white;
+  position: relative;
+  z-index: 2;
+}
+
+.hero-eyebrow {
+  color: var(--color-gold-light);
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 2px;
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+
+.hero-content h1 {
+  font-family: var(--font-heading);
+  font-size: clamp(2.2rem, 5vw, 4rem);
+  line-height: 1.12;
+  font-weight: 800;
+  margin-bottom: 18px;
+}
+
+.hero-content h1 span {
+  color: var(--color-gold);
+}
+
+.hero-content p {
+  color: #e0e8e2;
+  font-size: 15px;
+  max-width: 430px;
+  margin-bottom: 27px;
+}
+
+.hero-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.hero .btn-primary {
+  background: var(--color-gold);
+  color: var(--color-primary-dark);
+}
+
+.hero .btn-primary:hover {
+  background: var(--color-gold-light);
+}
+
+.hero .btn-outline {
+  color: white;
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.hero .btn-outline:hover {
+  background: white;
+  color: var(--color-primary);
+}
+
+/* Categories */
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.category-card {
+  text-align: center;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  display: block;
+}
+
+.category-image {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--color-surface-alt);
+  margin-bottom: 12px;
+  border: 3px solid transparent;
+  transition: var(--transition);
+}
+
+.category-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: var(--transition);
+}
+
+.category-card:hover .category-image {
+  border-color: var(--color-gold);
+  transform: translateY(-4px);
+}
+
+.category-card:hover img {
+  transform: scale(1.08);
+}
+
+.category-card h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+/* Promotional strip */
+.promo-strip {
+  background: #ede8dc;
+  border-radius: var(--radius-lg);
+  padding: 25px 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.promo-strip h2 {
+  font-family: var(--font-heading);
+  color: var(--color-primary);
+  font-size: 22px;
+}
+
+.promo-strip p {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+/* Benefits */
+.benefits-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.benefit-item {
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 25px 18px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.benefit-icon {
+  width: 46px;
+  height: 46px;
+  padding: 12px;
+  border-radius: 13px;
+  background: #edf3ee;
+  color: var(--color-primary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.benefit-item h3 {
+  font-size: 15px;
+  margin-bottom: 3px;
+}
+
+.benefit-item p {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 900px) {
+  .category-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .hero-banner {
+    min-height: 390px;
+  }
+
+  .hero-content {
+    padding: 35px;
+  }
+
+  .benefits-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .hero-banner {
+    min-height: 410px;
+    background-position: 62% center;
+  }
+
+  .hero-content {
+    padding: 28px;
+  }
+
+  .hero-content h1 {
+    font-size: 2.25rem;
+  }
+
+  .category-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 17px 12px;
+  }
+
+  .category-card h3 {
+    font-size: 13px;
+  }
+
+  .promo-strip {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 22px;
+  }
+}
