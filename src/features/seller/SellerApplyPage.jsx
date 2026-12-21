@@ -258,9 +258,6 @@ export default function SellerApplyPage() {
     if (businessType) meta.push(`Type: ${businessType}`);
     if (primaryCategory) meta.push(`Category: ${primaryCategory}`);
     if (firstName || surname) meta.push(`Contact: ${`${firstName} ${surname}`.trim()}`);
-    if (verifiedAccountEmail) meta.push(`Email: ${verifiedAccountEmail}`);
-    if (contactPhone) meta.push(`Phone: ${normalizeEthiopianPhone(contactPhone)}`);
-    if (docFileName) meta.push(`Verification Doc: ${docFileName}`);
     if (meta.length) parts.push(`[${meta.join(' | ')}]`);
     return parts.filter(Boolean).join('\n');
   }

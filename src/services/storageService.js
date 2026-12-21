@@ -189,3 +189,19 @@ export async function uploadVerificationDocument(file) {
     return ok({ path });
   });
 }
+
+export async function getVerificationDocumentUrl(docPath, expiresInSeconds = 120) {
+  const cleanPath = String(docPath || '').trim();
+  if (!cleanPath) return fail('Verification document path is required.');
+
+  return withClient(async (client) => {
+    const { data, error } = await client.storage
+      .from(VERIFICATION_DOCS_BUCKET)
+      .createSignedUrl(cleanPath, expiresInSeconds);
+
+    if (error || !data?.signedUrl) {
+      return mapStorageError(error, 'Unable to open verification document.');
+    }
+    return ok(data.signedUrl);
+  });
+}

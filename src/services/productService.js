@@ -62,7 +62,7 @@ async function attachSellerInfo(client, products) {
   }));
 }
 
-export async function listPublicProducts({
+export async function listPublicProductsPage({
   categoryId = null,
   categoryIds = null,
   search = '',
@@ -100,7 +100,7 @@ export async function listPublicProducts({
   return withClient(async (client) => {
     let query = client
       .from('products')
-      .select(PUBLIC_PRODUCT_SELECT)
+      .select(PUBLIC_PRODUCT_SELECT, { count: 'exact' })
       .eq('status', 'active');
 
     if (Array.isArray(categoryIds) && categoryIds.length > 0) {
@@ -127,12 +127,18 @@ export async function listPublicProducts({
 
     query = query.range(parsedOffset, parsedOffset + parsedLimit - 1);
 
-    const { data, error } = await query;
+    const { data, error, count } = await query;
     if (error) return normalizeError(error, 'Unable to load products.');
 
     const enriched = await attachSellerInfo(client, data ?? []);
-    return ok(enriched);
+    return ok({ items: enriched, totalCount: typeof count === 'number' ? count : enriched.length });
   });
+}
+
+export async function listPublicProducts(options = {}) {
+  const result = await listPublicProductsPage(options);
+  if (result.error) return result;
+  return ok(result.data.items);
 }
 
 export async function getProductById(id) {
