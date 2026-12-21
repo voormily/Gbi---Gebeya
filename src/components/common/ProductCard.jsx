@@ -2,10 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth.js';
 import { addToCart } from '../../services/cartService.js';
+import { NEUTRAL_PRODUCT_PLACEHOLDER } from '../../utils/categoryImages.js';
 import { formatPrice } from '../../utils/roles.js';
 import { ROUTES, productDetailPath } from '../../utils/routes.js';
-
-const FALLBACK_IMAGE = '/assets/images/product-basket.jpg';
 
 export default function ProductCard({ product, onAdded }) {
   const { isAuthenticated, isAdmin } = useAuth();
@@ -41,9 +40,13 @@ export default function ProductCard({ product, onAdded }) {
       <div className="product-image">
         <Link to={detailUrl} className="product-image-link">
           <img
-            src={product.image_url || FALLBACK_IMAGE}
+            src={product.image_url || NEUTRAL_PRODUCT_PLACEHOLDER}
             alt={product.title}
             loading="lazy"
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = NEUTRAL_PRODUCT_PLACEHOLDER;
+            }}
           />
         </Link>
         <span className={`product-badge ${inStock ? '' : 'product-badge--out'}`}>

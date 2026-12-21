@@ -1020,6 +1020,35 @@ function hasBackupFile() {
   return fs.readdirSync(BACKUP_DIR).some((name) => name.endsWith('.json'));
 }
 
+function sha256File(filePath) {
+  return crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
+}
+
+function detectImageFormat(buf) {
+  if (buf.length > 4 && buf[0] === 0xff && buf[1] === 0xd8) return 'jpeg';
+  if (buf.length > 8 && buf.slice(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) {
+    return 'png';
+  }
+  if (
+    buf.length > 12 &&
+    buf.slice(0, 4).toString('ascii') === 'RIFF' &&
+    buf.slice(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return 'webp';
+  }
+  return 'unknown';
+}
+
+function getLatestBackupRelativePath() {
+  if (!fs.existsSync(BACKUP_DIR)) return null;
+  const backups = fs
+    .readdirSync(BACKUP_DIR)
+    .filter((name) => name.endsWith('.json'))
+    .sort();
+  if (!backups.length) return null;
+  return `supabase/seed/backups/${backups[backups.length - 1]}`;
+}
+
 function validateCatalog(categories, approvedSellers) {
   const errors = [];
   const catBySlug = new Map(categories.map((c) => [c.slug, c]));
@@ -1027,6 +1056,7 @@ function validateCatalog(categories, approvedSellers) {
 
   const seenTitles = new Set();
   const seenImages = new Set();
+  const seenHashes = new Map();
   const seenKeys = new Set();
   const countsByParent = {};
 
@@ -1079,8 +1109,26 @@ function validateCatalog(categories, approvedSellers) {
     seenImages.add(imgUrl);
 
     const diskPath = path.join(PUBLIC_DIR, imgUrl.replace(/^\//, ''));
+    let fileHash = null;
+    let fileFormat = 'unknown';
+    let fileBytes = 0;
     if (!fs.existsSync(diskPath) || fs.statSync(diskPath).size < 1500) {
       errors.push(`${label} Missing or invalid image file on disk: ${diskPath}`);
+    } else {
+      const buf = fs.readFileSync(diskPath);
+      fileBytes = buf.length;
+      fileFormat = detectImageFormat(buf);
+      if (fileFormat === 'unknown') {
+        errors.push(`${label} Unsupported or corrupted image format: ${diskPath}`);
+      }
+      fileHash = crypto.createHash('sha256').update(buf).digest('hex');
+      if (seenHashes.has(fileHash)) {
+        errors.push(
+          `${label} Duplicate image content (SHA-256 ${fileHash.slice(0, 12)}) matches ${seenHashes.get(fileHash)}`
+        );
+      } else {
+        seenHashes.set(fileHash, `${item.key} (${imgUrl})`);
+      }
     }
 
     const subCat = catBySlug.get(item.subcategory);
@@ -1119,6 +1167,10 @@ function validateCatalog(categories, approvedSellers) {
       status: 'active',
       _parent: item.parent,
       _subcategory: item.subcategory,
+      _key: item.key,
+      _image_sha256: fileHash,
+      _image_format: fileFormat,
+      _image_bytes: fileBytes,
     });
   }
 
@@ -1272,7 +1324,15 @@ async function main() {
 
   for (const desired of resolvedProducts) {
     const dbRow = existingById.get(desired.id);
-    const { _parent, _subcategory, ...dbPayload } = desired;
+    const {
+      _parent,
+      _subcategory,
+      _key,
+      _image_sha256,
+      _image_format,
+      _image_bytes,
+      ...dbPayload
+    } = desired;
     if (!dbRow) {
       toInsert.push({ payload: dbPayload, parent: _parent, subcategory: _subcategory });
     } else if (productNeedsUpdate(dbRow, dbPayload)) {
@@ -1348,7 +1408,8 @@ async function main() {
     }
   }
 
-  // 7. Delete positively identified obsolete seeder records in chunks
+  // 7. Delete positively identified obsolete seeder records in chunks (FK-safe fallback to deactivate)
+  const deactivated = [];
   if (toDelete.length > 0) {
     const deleteIds = toDelete.map((r) => r.id);
     const chunkSize = 100;
@@ -1356,23 +1417,51 @@ async function main() {
       const chunk = deleteIds.slice(i, i + chunkSize);
       const { error: delErr } = await supabase.from('products').delete().in('id', chunk);
       if (delErr) {
-        console.error(`Delete failed at chunk ${i}: ${delErr.message}`);
-        process.exit(1);
+        if (delErr.code === '23503') {
+          for (const singleId of chunk) {
+            const { error: singleErr } = await supabase.from('products').delete().eq('id', singleId);
+            if (singleErr?.code === '23503') {
+              await supabase.from('products').update({ status: 'inactive' }).eq('id', singleId);
+              deactivated.push(singleId);
+            } else if (singleErr) {
+              console.error(`Delete failed for ${singleId}: ${singleErr.message}`);
+              process.exit(1);
+            }
+          }
+        } else {
+          console.error(`Delete failed at chunk ${i}: ${delErr.message}`);
+          process.exit(1);
+        }
       }
     }
   }
 
-  // 8. Persist updated ownership manifest
+  // 8. Persist updated centralized ownership & image manifest
+  const manifestItems = resolvedProducts.map((p) => ({
+    id: p.id,
+    key: p._key,
+    title: p.title,
+    category: `${p._parent}/${p._subcategory}`,
+    image_url: p.image_url,
+    sha256: p._image_sha256,
+    format: p._image_format,
+    bytes: p._image_bytes,
+    source: 'curated-local-asset',
+    attribution: 'GBI Gebeya curated catalog asset (local public/assets/products/)',
+    verification_status: 'verified-unique-local',
+  }));
   const nextManifest = {
     updated_at: new Date().toISOString(),
-    source_backup: 'supabase/seed/backups/products-backup-2026-12-20.json',
+    source_backup: getLatestBackupRelativePath() || 'supabase/seed/backups/products-backup-2026-12-21.json',
+    total_products: manifestItems.length,
     owned_product_ids: resolvedProducts.map((p) => p.id),
+    items: manifestItems,
   };
   fs.writeFileSync(MANIFEST_PATH, JSON.stringify(nextManifest, null, 2));
 
   console.log('\n==================== Sync Complete ====================');
   console.log(
-    `Inserted=${toInsert.length}, Updated=${toUpdate.length}, Unchanged=${unchanged.length}, Deleted=${toDelete.length}, UntouchedUser=${untouchedUserProducts.length}`
+    `Inserted=${toInsert.length}, Updated=${toUpdate.length}, Unchanged=${unchanged.length}, Deleted=${toDelete.length - deactivated.length}, Deactivated(FK)=${deactivated.length}, UntouchedUser=${untouchedUserProducts.length}`
   );
   console.log(`Manifest updated: ${MANIFEST_PATH} (${nextManifest.owned_product_ids.length} IDs)`);
 }

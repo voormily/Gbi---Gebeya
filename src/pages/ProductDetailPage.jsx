@@ -7,10 +7,9 @@ import ProductCard from '../components/common/ProductCard.jsx';
 import { useAuth } from '../features/auth/useAuth.js';
 import { addToCart } from '../services/cartService.js';
 import { getProductById, listPublicProducts } from '../services/productService.js';
+import { NEUTRAL_PRODUCT_PLACEHOLDER } from '../utils/categoryImages.js';
 import { formatPrice } from '../utils/roles.js';
 import { ROUTES } from '../utils/routes.js';
-
-const FALLBACK_IMAGE = '/assets/images/product-basket.jpg';
 
 export default function ProductDetailPage() {
   const { id } = useParams();
@@ -139,7 +138,14 @@ export default function ProductDetailPage() {
 
         <div className="product-detail-grid">
           <div className="product-gallery">
-            <img src={product.image_url || FALLBACK_IMAGE} alt={product.title} />
+            <img
+              src={product.image_url || NEUTRAL_PRODUCT_PLACEHOLDER}
+              alt={product.title}
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = NEUTRAL_PRODUCT_PLACEHOLDER;
+              }}
+            />
           </div>
 
           <div className="product-detail-panel">

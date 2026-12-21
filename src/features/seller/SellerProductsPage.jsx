@@ -10,10 +10,9 @@ import {
   updateInventory,
   updateProductStatus,
 } from '../../services/productService.js';
+import { NEUTRAL_PRODUCT_PLACEHOLDER } from '../../utils/categoryImages.js';
 import { formatPrice } from '../../utils/roles.js';
 import { ROUTES, sellerProductEditPath } from '../../utils/routes.js';
-
-const FALLBACK_IMAGE = '/assets/images/product-basket.jpg';
 
 export default function SellerProductsPage() {
   const [products, setProducts] = useState([]);
@@ -150,9 +149,13 @@ export default function SellerProductsPage() {
               <article key={product.id} className="manage-row">
                 <div className="manage-row__main">
                   <img
-                    src={product.image_url || FALLBACK_IMAGE}
+                    src={product.image_url || NEUTRAL_PRODUCT_PLACEHOLDER}
                     alt={product.title}
                     className="manage-row__thumb"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = NEUTRAL_PRODUCT_PLACEHOLDER;
+                    }}
                   />
                   <div>
                     <h2 style={{ fontSize: 16, marginBottom: 4 }}>{product.title}</h2>

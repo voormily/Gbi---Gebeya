@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth.js';
 import { getCart } from '../../services/cartService.js';
 import { listPublicProducts } from '../../services/productService.js';
+import { NEUTRAL_PRODUCT_PLACEHOLDER } from '../../utils/categoryImages.js';
 import { formatPrice, getUserInitials } from '../../utils/roles.js';
 import { productDetailPath, ROUTES } from '../../utils/routes.js';
 
@@ -218,9 +219,13 @@ export default function Navbar() {
                         onClick={() => handleSelectSuggestion(item)}
                       >
                         <img
-                          src={item.image_url || '/assets/images/product-basket.jpg'}
+                          src={item.image_url || NEUTRAL_PRODUCT_PLACEHOLDER}
                           alt=""
                           className="search-suggestion-item__thumb"
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = NEUTRAL_PRODUCT_PLACEHOLDER;
+                          }}
                         />
                         <span className="search-suggestion-item__body">
                           <span className="search-suggestion-item__title">{item.title}</span>
