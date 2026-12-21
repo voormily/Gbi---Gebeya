@@ -36,6 +36,7 @@ export default function Footer() {
                 <Link to={ROUTES.ADMIN}>Admin Dashboard</Link>
                 <Link to={ROUTES.ADMIN_SELLERS}>Seller Approvals</Link>
                 <Link to={ROUTES.ADMIN_CATEGORIES}>Categories</Link>
+                <Link to={ROUTES.ADMIN_ORDERS}>Order Oversight</Link>
               </div>
 
               <div className="footer-column">
