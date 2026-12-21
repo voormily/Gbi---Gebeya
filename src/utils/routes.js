@@ -21,6 +21,7 @@ export const ROUTES = {
   ADMIN: '/admin',
   ADMIN_SELLERS: '/admin/sellers',
   ADMIN_CATEGORIES: '/admin/categories',
+  ADMIN_ORDERS: '/admin/orders',
 };
 
 export function productDetailPath(id) {

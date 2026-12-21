@@ -105,6 +105,102 @@ export async function cancelPendingOrder(orderId) {
   });
 }
 
+export async function listAllOrders({ status = null } = {}) {
+  if (status !== null && status !== '' && status !== 'all' && !VALID_ORDER_STATUSES.has(status)) {
+    return fail(`Invalid order status filter "${status}".`);
+  }
+
+  return withClient(async (client) => {
+    let query = client
+      .from('orders')
+      .select(
+        `
+        *,
+        items:order_items(
+          id,
+          product_id,
+          seller_id,
+          product_title_snapshot,
+          unit_price_at_purchase,
+          quantity
+        )
+      `
+      )
+      .order('created_at', { ascending: false });
+
+    if (status && status !== 'all') {
+      query = query.eq('status', status);
+    }
+
+    const { data, error } = await query;
+    if (error) return normalizeError(error, 'Unable to load marketplace orders.');
+
+    const orders = data ?? [];
+    if (orders.length === 0) return ok([]);
+
+    const profileIds = [
+      ...new Set(
+        orders
+          .flatMap((order) => [
+            order.buyer_id,
+            ...(order.items ?? []).map((item) => item.seller_id),
+          ])
+          .filter(Boolean)
+      ),
+    ];
+
+    const profilesById = new Map();
+    const sellersById = new Map();
+
+    if (profileIds.length > 0) {
+      const [{ data: profileRows }, { data: sellerRows }] = await Promise.all([
+        client
+          .from('profiles')
+          .select('id, full_name, email, phone, campus_location, account_status')
+          .in('id', profileIds),
+        client
+          .from('seller_public')
+          .select('id, store_name, full_name, campus_location')
+          .in('id', profileIds),
+      ]);
+
+      for (const row of profileRows ?? []) profilesById.set(row.id, row);
+      for (const row of sellerRows ?? []) sellersById.set(row.id, row);
+    }
+
+    const enriched = orders.map((order) => ({
+      ...order,
+      buyer: profilesById.get(order.buyer_id) ?? null,
+      items: (order.items ?? []).map((item) => {
+        const store = sellersById.get(item.seller_id);
+        const sellerProfile = profilesById.get(item.seller_id);
+        return {
+          ...item,
+          seller: store
+            ? {
+                id: item.seller_id,
+                store_name: store.store_name,
+                full_name: store.full_name || sellerProfile?.full_name || null,
+                email: sellerProfile?.email || null,
+                campus_location: store.campus_location || sellerProfile?.campus_location || null,
+              }
+            : sellerProfile
+              ? {
+                  id: item.seller_id,
+                  store_name: null,
+                  full_name: sellerProfile.full_name || null,
+                  email: sellerProfile.email || null,
+                  campus_location: sellerProfile.campus_location || null,
+                }
+              : null,
+        };
+      }),
+    }));
+
+    return ok(enriched);
+  });
+}
+
 export async function listSellerOrderItems() {
   return withClient(async (client) => {
     const { data, error } = await client.rpc('get_seller_order_items');

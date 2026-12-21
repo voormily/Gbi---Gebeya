@@ -69,6 +69,9 @@ export default function AdminDashboardPage() {
           <Link to={ROUTES.ADMIN_CATEGORIES} className="btn btn-outline btn-sm">
             Manage Categories
           </Link>
+          <Link to={ROUTES.ADMIN_ORDERS} className="btn btn-outline btn-sm">
+            Order Oversight ({totalOrders} total)
+          </Link>
         </div>
 
         <ErrorBanner message={error} onDismiss={() => setError('')} />
@@ -106,12 +109,12 @@ export default function AdminDashboardPage() {
             </div>
 
             <div className="panel">
-              <h2>MVP Administration Scope</h2>
+              <h2>Administration Scope</h2>
               <p className="text-muted">
-                This protected Admin Portal covers seller onboarding review (approve/reject) and
-                product category management. Full-scope modules (comprehensive user suspension UI,
-                product moderation queue, and global order oversight) are documented as post-MVP
-                extensions.
+                This protected Admin Portal covers seller onboarding review (approve/reject),
+                product category management, and global order oversight (inspect details and cancel
+                stuck pending orders). Comprehensive user suspension UI and product moderation queue
+                remain documented as post-MVP extensions.
               </p>
             </div>
           </>
