@@ -75,6 +75,7 @@ export default function SellerOrdersPage() {
         byId.set(item.order_id, {
           order_id: item.order_id,
           order_status: item.order_status,
+          cancelled_by_role: item.cancelled_by_role ?? null,
           fulfillment_method: item.fulfillment_method,
           meetup_location: item.meetup_location,
           contact_phone: item.contact_phone,
@@ -166,7 +167,11 @@ export default function SellerOrdersPage() {
                       </span>
                     </div>
                     <span className={`status-pill status-pill--${order.order_status}`}>
-                      {formatOrderStatusLabel(order.order_status, order.fulfillment_method)}
+                      {formatOrderStatusLabel(
+                        order.order_status,
+                        order.fulfillment_method,
+                        order.cancelled_by_role
+                      )}
                     </span>
                   </div>
 

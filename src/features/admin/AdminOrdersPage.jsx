@@ -232,7 +232,11 @@ export default function AdminOrdersPage() {
                       </span>
                     </div>
                     <span className={`status-pill status-pill--${order.status}`}>
-                      {formatOrderStatusLabel(order.status, order.fulfillment_method)}
+                      {formatOrderStatusLabel(
+                        order.status,
+                        order.fulfillment_method,
+                        order.cancelled_by_role
+                      )}
                     </span>
                   </div>
 
@@ -266,6 +270,17 @@ export default function AdminOrdersPage() {
                           ? ` · Last updated: ${new Date(order.updated_at).toLocaleString()}`
                           : ''}
                       </p>
+                      {order.status === ORDER_STATUS.CANCELLED && order.cancelled_by_role ? (
+                        <p style={{ fontSize: 14 }}>
+                          Cancelled by:{' '}
+                          <strong style={{ textTransform: 'capitalize' }}>
+                            {order.cancelled_by_role}
+                          </strong>
+                          {order.cancelled_at
+                            ? ` · ${new Date(order.cancelled_at).toLocaleString()}`
+                            : ''}
+                        </p>
+                      ) : null}
                       {order.note ? (
                         <p style={{ fontSize: 14 }}>
                           Buyer note: <strong>{order.note}</strong>
