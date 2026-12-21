@@ -302,4 +302,60 @@ describe('Seller & Admin workflows (GGB-99)', () => {
     expect(screen.getByText(/Stock quantity must be a non-negative whole number/i)).toBeInTheDocument();
     expect(createProduct).not.toHaveBeenCalled();
   });
+
+  it('shows inline error directly under invalid phone and clears it when corrected on merchant apply form', async () => {
+    const sellerService = await import('../services/sellerService.js');
+    sellerService.getMySellerApplication.mockResolvedValueOnce({ data: null, error: null });
+
+    render(
+      <AuthContext.Provider
+        value={{
+          user: { id: 'u-buyer' },
+          profile: {
+            id: 'u-buyer',
+            role: 'buyer',
+            seller_status: 'none',
+            account_status: 'active',
+            full_name: 'Dave A',
+            email: 'dave@example.com',
+            phone: '',
+          },
+          loading: false,
+          isAuthenticated: true,
+          isAdmin: false,
+          isApprovedSeller: false,
+          refreshProfile: vi.fn(),
+        }}
+      >
+        <MemoryRouter>
+          <SellerApplyPage />
+        </MemoryRouter>
+      </AuthContext.Provider>
+    );
+
+    const submitBtn = await screen.findByRole('button', { name: /Submit Application/i });
+    const emailInput = screen.getByLabelText(/Work Email/i);
+    expect(emailInput).toHaveValue('dave@example.com');
+    expect(emailInput).toHaveAttribute('readonly');
+    expect(screen.getByText(/Verified from your GBI Gebeya account\./i)).toBeInTheDocument();
+
+    const phoneInput = screen.getByLabelText(/Phone Number/i);
+
+    fireEvent.change(phoneInput, { target: { value: '0999999999999' } });
+    fireEvent.click(submitBtn);
+
+    expect(
+      await screen.findByText(/Ethiopian phone numbers starting with 09 or 07 must be exactly 10 digits/i)
+    ).toBeInTheDocument();
+    expect(phoneInput).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText(/Business \/ Store Name must be at least 2 characters/i)).toBeInTheDocument();
+    expect(sellerService.submitSellerApplication).not.toHaveBeenCalled();
+
+    // Correcting the phone clears its inline error immediately
+    fireEvent.change(phoneInput, { target: { value: '0911223344' } });
+    expect(phoneInput).toHaveAttribute('aria-invalid', 'false');
+    expect(
+      screen.queryByText(/Ethiopian phone numbers starting with 09 or 07 must be exactly 10 digits/i)
+    ).not.toBeInTheDocument();
+  });
 });
