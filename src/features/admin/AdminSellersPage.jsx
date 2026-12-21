@@ -10,6 +10,7 @@ import {
   reviewSellerApplication,
   setUserAccountStatus,
 } from '../../services/sellerService.js';
+import { getVerificationDocumentUrl } from '../../services/storageService.js';
 import { formatPrice } from '../../utils/roles.js';
 import { ROUTES } from '../../utils/routes.js';
 
@@ -52,6 +53,22 @@ export default function AdminSellersPage() {
   const [reloadTick, setReloadTick] = useState(0);
   const [pendingReject, setPendingReject] = useState(null);
   const [pendingAccountAction, setPendingAccountAction] = useState(null);
+  const [openingDocId, setOpeningDocId] = useState(null);
+
+  async function handleOpenVerificationDoc(app) {
+    if (!app.verification_doc_path) return;
+    setOpeningDocId(app.user_id);
+    setError('');
+    const { data: signedUrl, error: docError } = await getVerificationDocumentUrl(
+      app.verification_doc_path
+    );
+    setOpeningDocId(null);
+    if (docError || !signedUrl) {
+      setError(docError?.message || 'Unable to open verification document.');
+      return;
+    }
+    window.open(signedUrl, '_blank', 'noopener,noreferrer');
+  }
 
   useEffect(() => {
     let active = true;
@@ -328,6 +345,20 @@ export default function AdminSellersPage() {
                       </p>
                     ) : null}
                     {app.bio ? <p style={{ fontSize: 14, marginTop: 4 }}>{app.bio}</p> : null}
+                    {app.verification_doc_path ? (
+                      <div style={{ marginTop: 6 }}>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline"
+                          disabled={openingDocId === app.user_id}
+                          onClick={() => handleOpenVerificationDoc(app)}
+                        >
+                          {openingDocId === app.user_id
+                            ? 'Opening Document...'
+                            : 'View Verification Document'}
+                        </button>
+                      </div>
+                    ) : null}
                     {app.rejection_reason ? (
                       <p style={{ fontSize: 13, color: '#8f1d1d', marginTop: 4 }}>
                         Rejection reason: {app.rejection_reason}

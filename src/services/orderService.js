@@ -209,6 +209,27 @@ export async function listSellerOrderItems() {
   });
 }
 
+export async function getSellerOrderSellerCounts() {
+  return withClient(async (client) => {
+    const { data, error } = await client.rpc('get_seller_order_seller_counts');
+    if (error) {
+      // Graceful fallback if migration 015 has not yet been applied
+      if (
+        error.code === 'PGRST202' ||
+        /could not find the function.*get_seller_order_seller_counts/i.test(error.message || '')
+      ) {
+        return ok({});
+      }
+      return normalizeError(error, 'Unable to verify shared orders.');
+    }
+    const map = {};
+    for (const row of data ?? []) {
+      map[row.order_id] = Number(row.seller_count ?? 1);
+    }
+    return ok(map);
+  });
+}
+
 const VALID_ORDER_STATUSES = new Set(Object.values(ORDER_STATUS));
 
 export async function updateOrderStatus(orderId, nextStatus, currentStatus = null) {
