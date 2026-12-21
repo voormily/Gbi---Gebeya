@@ -25,6 +25,7 @@ export default function LoginPage() {
   const [captchaToken, setCaptchaToken] = useState('');
   const [captchaReset, setCaptchaReset] = useState(0);
   const { remaining, startCooldown } = useResendCooldown(unconfirmedEmail);
+  const captchaPending = isTurnstileConfigured && !captchaToken;
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -112,14 +113,14 @@ export default function LoginPage() {
             <button
               type="button"
               className="enterprise-link"
-              disabled={resending || remaining > 0}
+              disabled={resending || remaining > 0 || captchaPending}
               onClick={handleResend}
               style={{
                 background: 'transparent',
                 padding: 0,
                 fontSize: 13,
-                opacity: resending || remaining > 0 ? 0.55 : 1,
-                cursor: resending || remaining > 0 ? 'not-allowed' : 'pointer',
+                opacity: resending || remaining > 0 || captchaPending ? 0.55 : 1,
+                cursor: resending || remaining > 0 || captchaPending ? 'not-allowed' : 'pointer',
               }}
             >
               {resending
@@ -188,15 +189,24 @@ export default function LoginPage() {
             onVerify={setCaptchaToken}
             onError={setError}
           />
+          {captchaPending ? (
+            <p className="text-muted" style={{ fontSize: 12, textAlign: 'center', margin: 0 }}>
+              Complete the security check above to continue.
+            </p>
+          ) : null}
 
-          <button type="submit" className="enterprise-btn-primary" disabled={submitting}>
+          <button
+            type="submit"
+            className="enterprise-btn-primary"
+            disabled={submitting || captchaPending}
+          >
             {submitting ? 'Signing In...' : 'Sign In'}
           </button>
         </form>
 
         <GoogleSignInButton
           redirectPath={location.state?.from || ROUTES.HOME}
-          disabled={submitting}
+          disabled={submitting || captchaPending}
           onError={setError}
         />
 
