@@ -81,40 +81,46 @@ export default function AdminDashboardPage() {
         ) : (
           <>
             <div className="dashboard-stats">
-              <div className="stat-card">
+              <Link to={`${ROUTES.ADMIN_SELLERS}?tab=all`} className="stat-card stat-card--link">
                 <p className="stat-card__label">Total Users</p>
                 <p className="stat-card__value">{totalUsers}</p>
-              </div>
-              <div className="stat-card">
+                <span className="stat-card__cta">View sellers →</span>
+              </Link>
+              <Link to={`${ROUTES.ADMIN_SELLERS}?tab=pending`} className="stat-card stat-card--link">
                 <p className="stat-card__label">Pending Seller Requests</p>
                 <p className="stat-card__value">{pendingCount}</p>
-              </div>
-              <div className="stat-card">
+                <span className="stat-card__cta">Review requests →</span>
+              </Link>
+              <Link to={`${ROUTES.ADMIN_SELLERS}?tab=approved`} className="stat-card stat-card--link">
                 <p className="stat-card__label">Approved Campus Sellers</p>
                 <p className="stat-card__value">{approvedCount}</p>
-              </div>
-              <div className="stat-card">
+                <span className="stat-card__cta">Inspect activity →</span>
+              </Link>
+              <Link to={ROUTES.PRODUCTS} className="stat-card stat-card--link">
                 <p className="stat-card__label">Active Products</p>
                 <p className="stat-card__value">{activeProducts}</p>
-              </div>
-              <div className="stat-card">
+                <span className="stat-card__cta">Browse catalog →</span>
+              </Link>
+              <Link to={ROUTES.ADMIN_CATEGORIES} className="stat-card stat-card--link">
                 <p className="stat-card__label">Active Categories</p>
                 <p className="stat-card__value">{activeCategories}</p>
-              </div>
-              <div className="stat-card">
+                <span className="stat-card__cta">Manage categories →</span>
+              </Link>
+              <Link to={ROUTES.ADMIN_ORDERS} className="stat-card stat-card--link">
                 <p className="stat-card__label">Recent Orders (7d)</p>
                 <p className="stat-card__value">{recentOrders}</p>
                 <p className="stat-card__sub">{totalOrders} total orders</p>
-              </div>
+                <span className="stat-card__cta">Inspect orders →</span>
+              </Link>
             </div>
 
             <div className="panel">
               <h2>Administration Scope</h2>
               <p className="text-muted">
                 This protected Admin Portal covers seller onboarding review (approve/reject),
-                product category management, and global order oversight (inspect details and cancel
-                stuck pending orders). Comprehensive user suspension UI and product moderation queue
-                remain documented as post-MVP extensions.
+                seller activity inspection, account suspension/banning with reason and
+                reactivation, product category management, and global order oversight (inspect
+                details and cancel stuck pending orders).
               </p>
             </div>
           </>
