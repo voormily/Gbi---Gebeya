@@ -22,6 +22,11 @@ export const ROUTES = {
   ADMIN_SELLERS: '/admin/sellers',
   ADMIN_CATEGORIES: '/admin/categories',
   ADMIN_ORDERS: '/admin/orders',
+  ADMIN_APPEALS: '/admin/appeals',
+  ADMIN_USERS: '/admin/users',
+  PRIVACY_POLICY: '/privacy-policy',
+  USER_AGREEMENT: '/user-agreement',
+  CONTACT_DEV: '/contact-dev',
 };
 
 export function productDetailPath(id) {

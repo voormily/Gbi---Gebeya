@@ -20,12 +20,6 @@ export function AuthProvider({ children }) {
       setProfile(null);
       return null;
     }
-    if (data.account_status === 'suspended') {
-      await signOutService();
-      setUser(null);
-      setProfile(null);
-      return null;
-    }
     setProfile(data);
     return data;
   }, []);
@@ -100,6 +94,7 @@ export function AuthProvider({ children }) {
       profile,
       loading,
       isAuthenticated: Boolean(user && profile),
+      isSuspended: profile?.account_status === 'suspended',
       isAdmin: profile?.role === 'admin' && profile?.account_status === 'active',
       isApprovedSeller:
         profile?.role !== 'admin' &&

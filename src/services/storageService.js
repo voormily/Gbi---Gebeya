@@ -2,6 +2,7 @@ import { fail, getAuthenticatedUserId, normalizeError, ok, withClient } from './
 
 const PRODUCT_BUCKET = 'product-images';
 const PROFILE_BUCKET = 'profile-avatars';
+const CATEGORY_BUCKET = 'category-images';
 const VERIFICATION_DOCS_BUCKET = 'seller-verification-docs';
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_DOC_BYTES = 10 * 1024 * 1024;
@@ -150,6 +151,20 @@ export async function uploadProductImage(file, productId = 'draft') {
 
 export async function deleteProductImage(path) {
   return deleteImageFromBucket(PRODUCT_BUCKET, path, 'Failed to remove product image.');
+}
+
+export async function uploadCategoryImage(file, categorySlug = 'cover') {
+  const folder = String(categorySlug || 'cover')
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]/g, '-')
+    .replace(/-+/g, '-')
+    .slice(0, 40) || 'cover';
+  return uploadImageToBucket(CATEGORY_BUCKET, file, folder, 'Failed to upload category cover image.');
+}
+
+export async function deleteCategoryImage(pathOrUrl) {
+  const path = extractStoragePathFromUrl(pathOrUrl, CATEGORY_BUCKET) || pathOrUrl;
+  return deleteImageFromBucket(CATEGORY_BUCKET, path, 'Failed to remove category cover image.');
 }
 
 export async function uploadProfileImage(file) {

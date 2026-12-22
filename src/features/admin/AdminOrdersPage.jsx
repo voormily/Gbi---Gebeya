@@ -253,6 +253,11 @@ export default function AdminOrdersPage() {
                     · Location: <strong>{order.meetup_location}</strong> · Phone:{' '}
                     <strong>{order.contact_phone}</strong>
                   </p>
+                  {order.status === ORDER_STATUS.CANCELLED && order.cancellation_reason ? (
+                    <p className="cancel-reason-note">
+                      <strong>Cancellation reason:</strong> {order.cancellation_reason}
+                    </p>
+                  ) : null}
 
                   {isExpanded ? (
                     <div

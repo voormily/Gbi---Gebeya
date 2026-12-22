@@ -165,15 +165,6 @@ export async function signIn({ email, password, captchaToken = undefined }) {
       .maybeSingle();
 
     if (profileError) return normalizeError(profileError, 'Unable to load user profile.');
-    if (profile?.account_status === 'suspended') {
-      await client.auth.signOut();
-      const reasonText = profile.suspension_reason
-        ? ` Reason: ${profile.suspension_reason}`
-        : '';
-      return fail(
-        `Your account has been suspended.${reasonText} Please contact an administrator.`
-      );
-    }
 
     return ok({ user: data.user, session: data.session, profile });
   });

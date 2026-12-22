@@ -1602,3 +1602,180 @@
 .google-auth-icon {
   flex-shrink: 0;
 }
+
+/* Category cover thumbnails */
+.category-cover-thumb {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  flex-shrink: 0;
+  background: var(--color-surface-alt);
+}
+
+/* Order cancellation reason callout */
+.cancel-reason-note {
+  margin-top: 6px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: #fdf2f2;
+  border: 1px solid #f5d0d0;
+  color: #7f1d1d;
+  font-size: 13px;
+}
+
+/* Banned account lockout screen */
+.banned-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--color-bg);
+}
+
+.banned-card {
+  width: 100%;
+  max-width: 520px;
+  background: var(--color-surface);
+  border: 1px solid #f5d0d0;
+  border-radius: var(--radius-lg);
+  padding: 36px 28px;
+  text-align: center;
+  box-shadow: var(--shadow-md);
+  display: grid;
+  gap: 14px;
+}
+
+.banned-card__icon {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto;
+  border-radius: 999px;
+  background: #fdecec;
+  color: #9f1239;
+  display: grid;
+  place-items: center;
+}
+
+.banned-card__icon .material-symbols-rounded {
+  font-size: 32px;
+}
+
+.banned-card__reason {
+  font-size: 15px;
+  color: var(--color-text);
+  line-height: 1.55;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: #fdf2f2;
+  border: 1px solid #f5d0d0;
+}
+
+.banned-card__actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.banned-appeal-status {
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+}
+
+.banned-appeal-form {
+  margin-top: 6px;
+}
+
+/* Registered accounts directory & avatars */
+.accounts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+
+.account-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.account-card__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.account-card__name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-card__email {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border);
+}
+
+.account-avatar--lg {
+  width: 48px;
+  height: 48px;
+}
+
+.account-avatar--initials {
+  display: inline-grid;
+  place-items: center;
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  border-color: transparent;
+}
+
+/* Legal & contact pages */
+.legal-content {
+  display: grid;
+  gap: 12px;
+  line-height: 1.65;
+}
+
+.legal-content h2 {
+  font-size: 18px;
+  margin-top: 10px;
+  color: var(--color-primary);
+}
+
+.legal-content ul {
+  padding-left: 20px;
+  list-style: disc;
+  display: grid;
+  gap: 6px;
+}
+
+.legal-content a {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: underline;
+}

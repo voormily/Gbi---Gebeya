@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import EmptyState from '../../components/common/EmptyState.jsx';
 import ErrorBanner from '../../components/common/ErrorBanner.jsx';
 import LoadingState from '../../components/common/LoadingState.jsx';
@@ -17,6 +16,14 @@ import {
   ORDER_STATUS,
 } from '../../utils/roles.js';
 import { ROUTES } from '../../utils/routes.js';
+
+const SELLER_CANCEL_REASON_PRESETS = [
+  'Buyer out of reach',
+  'Out of stock',
+  'Cannot be fulfilled',
+  'Item damaged or unavailable',
+  'Schedule conflict',
+];
 
 function getActionLabel(nextStatus, fulfillmentMethod) {
   if (nextStatus === ORDER_STATUS.CONFIRMED) return 'Confirm Order';
@@ -39,6 +46,8 @@ export default function SellerOrdersPage() {
   const [statusMessage, setStatusMessage] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
   const [pendingCancelOrder, setPendingCancelOrder] = useState(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelReasonError, setCancelReasonError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -76,6 +85,7 @@ export default function SellerOrdersPage() {
           order_id: item.order_id,
           order_status: item.order_status,
           cancelled_by_role: item.cancelled_by_role ?? null,
+          cancellation_reason: item.cancellation_reason ?? null,
           fulfillment_method: item.fulfillment_method,
           meetup_location: item.meetup_location,
           contact_phone: item.contact_phone,
@@ -94,18 +104,18 @@ export default function SellerOrdersPage() {
     return [...byId.values()];
   }, [items, sellerCounts]);
 
-  async function handleTransition(order, nextStatus) {
+  async function handleTransition(order, nextStatus, cancellationReason = '') {
     setBusyOrderId(order.order_id);
     setError('');
     setStatusMessage('');
 
-    const { error: updateErr } = await updateOrderStatus(
-      order.order_id,
-      nextStatus,
-      order.order_status
-    );
+    const { error: updateErr } = cancellationReason
+      ? await updateOrderStatus(order.order_id, nextStatus, order.order_status, cancellationReason)
+      : await updateOrderStatus(order.order_id, nextStatus, order.order_status);
     setBusyOrderId(null);
     setPendingCancelOrder(null);
+    setCancelReason('');
+    setCancelReasonError('');
 
     if (updateErr) {
       setError(updateErr.message);
@@ -116,6 +126,25 @@ export default function SellerOrdersPage() {
       `Order #${String(order.order_id).slice(0, 8)} updated to "${formatOrderStatusLabel(nextStatus, order.fulfillment_method)}".`
     );
     setReloadTick((t) => t + 1);
+  }
+
+  function handleConfirmCancelOrder(event) {
+    event.preventDefault();
+    if (!pendingCancelOrder) return;
+    const cleanReason = cancelReason.trim();
+    if (cleanReason.length < 3) {
+      setCancelReasonError('Please select or enter a cancellation reason (at least 3 characters).');
+      return;
+    }
+    setCancelReasonError('');
+    handleTransition(pendingCancelOrder, ORDER_STATUS.CANCELLED, cleanReason);
+  }
+
+  function closeCancelModal() {
+    if (pendingCancelOrder && busyOrderId === pendingCancelOrder.order_id) return;
+    setPendingCancelOrder(null);
+    setCancelReason('');
+    setCancelReasonError('');
   }
 
   return (
@@ -184,6 +213,11 @@ export default function SellerOrdersPage() {
                     · Meetup: <strong>{order.meetup_location}</strong>
                   </p>
                   {order.note ? <p>Buyer Note: {order.note}</p> : null}
+                  {order.order_status === ORDER_STATUS.CANCELLED && order.cancellation_reason ? (
+                    <p className="cancel-reason-note">
+                      <strong>Cancellation reason:</strong> {order.cancellation_reason}
+                    </p>
+                  ) : null}
 
                   <ul style={{ marginTop: 10, display: 'grid', gap: 6 }}>
                     {order.items.map((item) => (
@@ -228,7 +262,11 @@ export default function SellerOrdersPage() {
                               type="button"
                               className="btn btn-sm btn-danger-outline"
                               disabled={isBusy}
-                              onClick={() => setPendingCancelOrder(order)}
+                              onClick={() => {
+                                setCancelReason('');
+                                setCancelReasonError('');
+                                setPendingCancelOrder(order);
+                              }}
                             >
                               {isBusy ? 'Updating...' : 'Cancel Order'}
                             </button>
@@ -256,21 +294,102 @@ export default function SellerOrdersPage() {
         )}
       </section>
 
-      <ConfirmDialog
-        open={Boolean(pendingCancelOrder)}
-        title="Cancel pending order?"
-        message={
-          pendingCancelOrder
-            ? `Cancel order #${String(pendingCancelOrder.order_id).slice(0, 8)} (${formatPrice(pendingCancelOrder.subtotal)})? Reserved product stock will be restored atomically.`
-            : ''
-        }
-        confirmLabel="Cancel Order"
-        busy={Boolean(pendingCancelOrder && busyOrderId === pendingCancelOrder.order_id)}
-        onConfirm={() =>
-          pendingCancelOrder && handleTransition(pendingCancelOrder, ORDER_STATUS.CANCELLED)
-        }
-        onCancel={() => setPendingCancelOrder(null)}
-      />
+      {pendingCancelOrder ? (
+        <div
+          className="confirm-backdrop"
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              closeCancelModal();
+            }
+          }}
+        >
+          <form
+            className="confirm-dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="seller-cancel-dialog-title"
+            onSubmit={handleConfirmCancelOrder}
+          >
+            <div className="confirm-dialog__header">
+              <span className="confirm-dialog__icon" aria-hidden="true">
+                <span className="material-symbols-rounded">warning</span>
+              </span>
+              <div>
+                <h2 id="seller-cancel-dialog-title" className="confirm-dialog__title">
+                  Cancel pending order?
+                </h2>
+                <p className="confirm-dialog__message">
+                  Cancel order #{String(pendingCancelOrder.order_id).slice(0, 8)} (
+                  {formatPrice(pendingCancelOrder.subtotal)})? Reserved product stock will be
+                  restored atomically. Please tell the buyer why.
+                </p>
+              </div>
+            </div>
+
+            <div className="form-stack" style={{ marginTop: 14 }}>
+              <div
+                style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}
+                aria-label="Quick cancellation reasons"
+              >
+                {SELLER_CANCEL_REASON_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    className={`filter-pill filter-pill--sub ${cancelReason === preset ? 'active' : ''}`}
+                    onClick={() => {
+                      setCancelReason(preset);
+                      setCancelReasonError('');
+                    }}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+
+              <div className="form-field">
+                <label htmlFor="seller-cancel-reason">Cancellation Reason</label>
+                <textarea
+                  id="seller-cancel-reason"
+                  rows={2}
+                  required
+                  minLength={3}
+                  maxLength={300}
+                  value={cancelReason}
+                  onChange={(e) => {
+                    setCancelReason(e.target.value);
+                    if (cancelReasonError) setCancelReasonError('');
+                  }}
+                  placeholder="e.g. Out of reach, item out of stock, cannot be fulfilled..."
+                />
+                {cancelReasonError ? (
+                  <p className="field-error" role="alert">
+                    {cancelReasonError}
+                  </p>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="confirm-dialog__actions">
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                disabled={busyOrderId === pendingCancelOrder.order_id}
+                onClick={closeCancelModal}
+              >
+                Keep Order
+              </button>
+              <button
+                type="submit"
+                className="btn btn-sm btn-danger"
+                disabled={busyOrderId === pendingCancelOrder.order_id}
+              >
+                {busyOrderId === pendingCancelOrder.order_id ? 'Cancelling...' : 'Cancel Order'}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
     </>
   );
 }

@@ -408,6 +408,12 @@ export default function Navbar() {
                   <NavLink to={ROUTES.ADMIN_ORDERS} onClick={() => setMenuOpen(false)}>
                     Order Oversight
                   </NavLink>
+                  <NavLink to={ROUTES.ADMIN_APPEALS} onClick={() => setMenuOpen(false)}>
+                    Appeals
+                  </NavLink>
+                  <NavLink to={ROUTES.ADMIN_USERS} onClick={() => setMenuOpen(false)}>
+                    Accounts
+                  </NavLink>
                 </>
               ) : null}
             </div>
