@@ -110,6 +110,11 @@ export default function OrdersPage() {
                   <strong>{order.contact_phone}</strong>
                 </p>
                 {order.note ? <p>Note: {order.note}</p> : null}
+                {order.status === 'cancelled' && order.cancellation_reason ? (
+                  <p className="cancel-reason-note">
+                    <strong>Cancellation reason:</strong> {order.cancellation_reason}
+                  </p>
+                ) : null}
 
                 <ul style={{ marginTop: 12, display: 'grid', gap: 6 }}>
                   {(order.items ?? []).map((item) => (

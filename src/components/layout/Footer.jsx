@@ -37,6 +37,8 @@ export default function Footer() {
                 <Link to={ROUTES.ADMIN_SELLERS}>Seller Approvals</Link>
                 <Link to={ROUTES.ADMIN_CATEGORIES}>Categories</Link>
                 <Link to={ROUTES.ADMIN_ORDERS}>Order Oversight</Link>
+                <Link to={ROUTES.ADMIN_APPEALS}>Appeals</Link>
+                <Link to={ROUTES.ADMIN_USERS}>Registered Accounts</Link>
               </div>
 
               <div className="footer-column">
@@ -60,6 +62,13 @@ export default function Footer() {
               </div>
             </>
           )}
+
+          <div className="footer-column">
+            <h3>Legal &amp; Support</h3>
+            <Link to={ROUTES.PRIVACY_POLICY}>Privacy Policy</Link>
+            <Link to={ROUTES.USER_AGREEMENT}>User Agreement</Link>
+            <Link to={ROUTES.CONTACT_DEV}>Contact the Dev</Link>
+          </div>
         </div>
 
         <div className="footer-bottom">

@@ -531,7 +531,7 @@ export default function AdminSellersPage() {
         }
         message={
           pendingAccountAction?.status === 'suspended'
-            ? `Suspend "${pendingAccountAction.app.store_name}" with reason: "${pendingAccountAction.reason}"? They will be blocked from signing in and their listings will be hidden immediately.`
+            ? `Suspend "${pendingAccountAction.app.store_name}" with reason: "${pendingAccountAction.reason}"? They will only see the Account Banned screen with a one-time appeal option, and their listings will be hidden immediately.`
             : pendingAccountAction
               ? `Reactivate the account for "${pendingAccountAction.app.store_name}"? They will be able to sign in again.`
               : ''

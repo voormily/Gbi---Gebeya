@@ -253,7 +253,7 @@ describe('Seller & Admin workflows (GGB-99)', () => {
 
     expect(screen.getByRole('link', { name: /Total Users/i })).toHaveAttribute(
       'href',
-      '/admin/sellers?tab=all'
+      '/admin/users'
     );
     expect(screen.getByRole('link', { name: /Pending Seller Requests/i })).toHaveAttribute(
       'href',

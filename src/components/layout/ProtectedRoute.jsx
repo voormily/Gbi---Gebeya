@@ -9,7 +9,7 @@ export default function ProtectedRoute({
   disallowRoles = null,
   requireApprovedSeller = false,
 }) {
-  const { loading, isAuthenticated, isAdmin, isApprovedSeller, profile } = useAuth();
+  const { loading, isAuthenticated, isSuspended, isAdmin, isApprovedSeller, profile } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -18,6 +18,10 @@ export default function ProtectedRoute({
         <LoadingState message="Checking account permissions..." />
       </section>
     );
+  }
+
+  if (isSuspended) {
+    return <Navigate to={ROUTES.HOME} replace />;
   }
 
   if (!isAuthenticated) {

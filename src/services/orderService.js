@@ -232,7 +232,12 @@ export async function getSellerOrderSellerCounts() {
 
 const VALID_ORDER_STATUSES = new Set(Object.values(ORDER_STATUS));
 
-export async function updateOrderStatus(orderId, nextStatus, currentStatus = null) {
+export async function updateOrderStatus(
+  orderId,
+  nextStatus,
+  currentStatus = null,
+  cancellationReason = ''
+) {
   if (!orderId) return fail('Order ID is required.');
   if (!VALID_ORDER_STATUSES.has(nextStatus)) {
     return fail(`Invalid order status "${nextStatus}".`);
@@ -241,11 +246,30 @@ export async function updateOrderStatus(orderId, nextStatus, currentStatus = nul
     return fail(`Invalid order status transition from "${currentStatus}" to "${nextStatus}".`);
   }
 
+  const cleanReason = String(cancellationReason || '').trim();
+
   return withClient(async (client) => {
-    const { data, error } = await client.rpc('update_order_status', {
+    const params = {
       p_order_id: orderId,
       p_new_status: nextStatus,
-    });
+    };
+    if (nextStatus === ORDER_STATUS.CANCELLED && cleanReason) {
+      params.p_cancellation_reason = cleanReason;
+    }
+
+    let { data, error } = await client.rpc('update_order_status', params);
+
+    // Graceful fallback if migration 017 (p_cancellation_reason param) has not yet been applied.
+    if (
+      error &&
+      params.p_cancellation_reason &&
+      (error.code === 'PGRST202' || /could not find the function.*update_order_status/i.test(error.message || ''))
+    ) {
+      ({ data, error } = await client.rpc('update_order_status', {
+        p_order_id: orderId,
+        p_new_status: nextStatus,
+      }));
+    }
 
     if (error) return normalizeError(error, 'Unable to update order status.');
     return ok(data);
