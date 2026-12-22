@@ -10,10 +10,9 @@ import {
   removeFromCart,
   updateCartItemQuantity,
 } from '../services/cartService.js';
+import { NEUTRAL_PRODUCT_PLACEHOLDER } from '../utils/categoryImages.js';
 import { formatPrice } from '../utils/roles.js';
 import { ROUTES, productDetailPath } from '../utils/routes.js';
-
-const FALLBACK_IMAGE = '/assets/images/product-basket.jpg';
 
 export default function CartPage() {
   const [cart, setCart] = useState({ items: [], itemCount: 0, totalAmount: 0 });
@@ -136,9 +135,13 @@ export default function CartPage() {
                 return (
                   <article key={item.id} className="cart-item">
                     <img
-                      src={product.image_url || FALLBACK_IMAGE}
+                      src={product.image_url || NEUTRAL_PRODUCT_PLACEHOLDER}
                       alt={product.title || 'Product'}
                       className="cart-item-img"
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = NEUTRAL_PRODUCT_PLACEHOLDER;
+                      }}
                     />
 
                     <div className="cart-item-details">

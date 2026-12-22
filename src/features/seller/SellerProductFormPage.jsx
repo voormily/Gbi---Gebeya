@@ -25,6 +25,8 @@ export default function SellerProductFormPage() {
   const [price, setPrice] = useState('');
   const [stockQuantity, setStockQuantity] = useState('1');
   const [imageUrl, setImageUrl] = useState('');
+  const [imageFileName, setImageFileName] = useState('');
+  const [imageError, setImageError] = useState('');
   const [campusPickupAvailable, setCampusPickupAvailable] = useState(true);
   const [sellerDeliveryAvailable, setSellerDeliveryAvailable] = useState(false);
   const [status, setStatus] = useState('active');
@@ -81,21 +83,33 @@ export default function SellerProductFormPage() {
 
     const validationError = validateImageFile(file);
     if (validationError) {
+      setImageError(validationError);
       setError(validationError);
+      event.target.value = '';
       return;
     }
 
     setError('');
+    setImageError('');
     setUploading(true);
     const { data, error: uploadError } = await uploadProductImage(file, id || 'draft');
     setUploading(false);
+    event.target.value = '';
 
     if (uploadError) {
+      setImageError(uploadError.message);
       setError(uploadError.message);
       return;
     }
 
+    setImageFileName(file.name);
     setImageUrl(data?.publicUrl || '');
+  }
+
+  function handleRemoveImage() {
+    setImageUrl('');
+    setImageFileName('');
+    setImageError('');
   }
 
   function validateForm() {
@@ -306,24 +320,62 @@ export default function SellerProductFormPage() {
             </div>
 
             <div className="form-field">
-              <label htmlFor="prod-image-file">Upload Product Image (JPEG, PNG, WebP · max 2 MB)</label>
-              <input
-                id="prod-image-file"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handleImageUpload}
-                disabled={uploading}
-              />
-              {uploading ? <p className="text-muted">Uploading image...</p> : null}
+              <label htmlFor="prod-image-file">Product Image</label>
+              <label
+                htmlFor="prod-image-file"
+                className={`enterprise-dropzone${imageError ? ' input-invalid' : ''}`}
+                aria-busy={uploading}
+              >
+                <div className="enterprise-dropzone__content">
+                  <span className="material-symbols-outlined" aria-hidden="true">
+                    {uploading ? 'hourglass_top' : 'add_photo_alternate'}
+                  </span>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="enterprise-dropzone__title">
+                      {uploading
+                        ? 'Uploading image...'
+                        : imageFileName || (imageUrl ? 'Replace product image' : 'Upload JPEG, PNG, or WebP')}
+                    </div>
+                    <div className="text-muted" style={{ fontSize: 12 }}>
+                      Maximum file size 2 MB
+                    </div>
+                  </div>
+                </div>
+                <span className="enterprise-dropzone__btn">
+                  {uploading ? 'Uploading...' : imageUrl ? 'Change Image' : 'Choose Image'}
+                </span>
+                <input
+                  id="prod-image-file"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="enterprise-dropzone__input"
+                  aria-invalid={Boolean(imageError)}
+                  onChange={handleImageUpload}
+                  disabled={uploading}
+                />
+              </label>
+              {imageError ? (
+                <p className="field-error" role="alert">
+                  {imageError}
+                </p>
+              ) : null}
               {imageUrl ? (
                 <div className="image-preview-box">
                   <img src={imageUrl} alt="Product preview" />
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <p style={{ fontSize: 13, fontWeight: 600 }}>Image ready</p>
                     <p className="text-muted" style={{ fontSize: 12, wordBreak: 'break-all' }}>
-                      {imageUrl}
+                      {imageFileName || imageUrl}
                     </p>
                   </div>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-danger-outline"
+                    onClick={handleRemoveImage}
+                    disabled={uploading}
+                  >
+                    Remove
+                  </button>
                 </div>
               ) : null}
             </div>

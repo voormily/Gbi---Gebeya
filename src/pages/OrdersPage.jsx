@@ -5,7 +5,7 @@ import EmptyState from '../components/common/EmptyState.jsx';
 import ErrorBanner from '../components/common/ErrorBanner.jsx';
 import LoadingState from '../components/common/LoadingState.jsx';
 import { cancelPendingOrder, listBuyerOrders } from '../services/orderService.js';
-import { formatFulfillmentLabel, formatPrice } from '../utils/roles.js';
+import { formatFulfillmentLabel, formatOrderStatusLabel, formatPrice } from '../utils/roles.js';
 import { ROUTES } from '../utils/routes.js';
 
 export default function OrdersPage() {
@@ -95,7 +95,13 @@ export default function OrdersPage() {
                       · {new Date(order.created_at).toLocaleString()}
                     </span>
                   </div>
-                  <span className={`status-pill status-pill--${order.status}`}>{order.status}</span>
+                  <span className={`status-pill status-pill--${order.status}`}>
+                    {formatOrderStatusLabel(
+                      order.status,
+                      order.fulfillment_method,
+                      order.cancelled_by_role
+                    )}
+                  </span>
                 </div>
 
                 <p>
@@ -104,6 +110,11 @@ export default function OrdersPage() {
                   <strong>{order.contact_phone}</strong>
                 </p>
                 {order.note ? <p>Note: {order.note}</p> : null}
+                {order.status === 'cancelled' && order.cancellation_reason ? (
+                  <p className="cancel-reason-note">
+                    <strong>Cancellation reason:</strong> {order.cancellation_reason}
+                  </p>
+                ) : null}
 
                 <ul style={{ marginTop: 12, display: 'grid', gap: 6 }}>
                   {(order.items ?? []).map((item) => (

@@ -13,6 +13,7 @@ export default function ForgotPasswordPage() {
   const [sentMessage, setSentMessage] = useState('');
   const [captchaToken, setCaptchaToken] = useState('');
   const [captchaReset, setCaptchaReset] = useState(0);
+  const captchaPending = isTurnstileConfigured && !captchaToken;
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -81,8 +82,17 @@ export default function ForgotPasswordPage() {
             onVerify={setCaptchaToken}
             onError={setError}
           />
+          {captchaPending ? (
+            <p className="text-muted" style={{ fontSize: 12, textAlign: 'center', margin: 0 }}>
+              Complete the security check above to continue.
+            </p>
+          ) : null}
 
-          <button type="submit" className="enterprise-btn-primary" disabled={submitting}>
+          <button
+            type="submit"
+            className="enterprise-btn-primary"
+            disabled={submitting || captchaPending}
+          >
             {submitting ? 'Sending link...' : 'Send Reset Link'}
           </button>
         </form>

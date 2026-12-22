@@ -36,7 +36,7 @@ export function canTransitionOrderStatus(fromStatus, toStatus) {
   return getAllowedNextOrderStatuses(fromStatus).includes(toStatus);
 }
 
-export function formatOrderStatusLabel(status, fulfillmentMethod = null) {
+export function formatOrderStatusLabel(status, fulfillmentMethod = null, cancelledByRole = null) {
   if (status === ORDER_STATUS.PENDING) return 'Pending';
   if (status === ORDER_STATUS.CONFIRMED) return 'Confirmed';
   if (status === ORDER_STATUS.READY) {
@@ -45,7 +45,12 @@ export function formatOrderStatusLabel(status, fulfillmentMethod = null) {
     return 'Ready / Out for Delivery';
   }
   if (status === ORDER_STATUS.COMPLETED) return 'Completed';
-  if (status === ORDER_STATUS.CANCELLED) return 'Cancelled';
+  if (status === ORDER_STATUS.CANCELLED) {
+    if (cancelledByRole === ROLES.SELLER) return 'Cancelled by Seller';
+    if (cancelledByRole === ROLES.BUYER) return 'Cancelled by Buyer';
+    if (cancelledByRole === ROLES.ADMIN) return 'Cancelled by Admin';
+    return 'Cancelled';
+  }
   return status || 'Unknown';
 }
 

@@ -67,6 +67,20 @@ describe('Order Status State Machine (GGB-64)', () => {
     expect(formatOrderStatusLabel(ORDER_STATUS.READY)).toBe('Ready / Out for Delivery');
   });
 
+  it('formats cancelled status with who cancelled the order when available', () => {
+    expect(formatOrderStatusLabel(ORDER_STATUS.CANCELLED)).toBe('Cancelled');
+    expect(formatOrderStatusLabel(ORDER_STATUS.CANCELLED, null, null)).toBe('Cancelled');
+    expect(
+      formatOrderStatusLabel(ORDER_STATUS.CANCELLED, FULFILLMENT_METHODS.CAMPUS_PICKUP, 'seller')
+    ).toBe('Cancelled by Seller');
+    expect(
+      formatOrderStatusLabel(ORDER_STATUS.CANCELLED, FULFILLMENT_METHODS.CAMPUS_PICKUP, 'buyer')
+    ).toBe('Cancelled by Buyer');
+    expect(
+      formatOrderStatusLabel(ORDER_STATUS.CANCELLED, FULFILLMENT_METHODS.CAMPUS_PICKUP, 'admin')
+    ).toBe('Cancelled by Admin');
+  });
+
   it('blocks missing orderId, unknown status, and invalid transition before calling RPC', async () => {
     const missingId = await updateOrderStatus('', ORDER_STATUS.CONFIRMED);
     expect(missingId.error?.message).toMatch(/Order ID is required/i);

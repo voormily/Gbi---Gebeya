@@ -21,21 +21,25 @@ vi.mock('../services/categoryService.js', () => ({
   }),
 }));
 
-vi.mock('../services/productService.js', () => ({
-  listPublicProducts: vi.fn().mockResolvedValue({
-    data: [
-      {
-        id: 'prod-1',
-        title: 'Linear Algebra Textbook',
-        price: 450,
-        stock_quantity: 3,
-        category: { name: 'Textbooks' },
-        seller: { store_name: 'Campus Books' },
-      },
-    ],
-    error: null,
-  }),
-}));
+vi.mock('../services/productService.js', () => {
+  const sampleItems = [
+    {
+      id: 'prod-1',
+      title: 'Linear Algebra Textbook',
+      price: 450,
+      stock_quantity: 3,
+      category: { name: 'Textbooks' },
+      seller: { store_name: 'Campus Books' },
+    },
+  ];
+  return {
+    listPublicProducts: vi.fn().mockResolvedValue({ data: sampleItems, error: null }),
+    listPublicProductsPage: vi.fn().mockResolvedValue({
+      data: { items: sampleItems, totalCount: sampleItems.length },
+      error: null,
+    }),
+  };
+});
 
 vi.mock('../services/cartService.js', () => ({
   getCart: vi.fn().mockResolvedValue({
@@ -231,8 +235,8 @@ describe('Catalog, Cart & Checkout flows (GGB-65, GGB-76, GGB-77)', () => {
 
   it('shows subcategory chips and includes all subcategories when a parent is selected in ProductsPage', async () => {
     const { listCategories } = await import('../services/categoryService.js');
-    const { listPublicProducts } = await import('../services/productService.js');
-    listPublicProducts.mockClear();
+    const { listPublicProductsPage } = await import('../services/productService.js');
+    listPublicProductsPage.mockClear();
 
     listCategories.mockResolvedValueOnce({
       data: [
@@ -257,7 +261,7 @@ describe('Catalog, Cart & Checkout flows (GGB-65, GGB-76, GGB-77)', () => {
     expect(screen.getByRole('button', { name: 'Shoes' })).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(listPublicProducts).toHaveBeenCalledWith(
+      expect(listPublicProductsPage).toHaveBeenCalledWith(
         expect.objectContaining({
           categoryIds: ['p-cloth', 's-tshirts', 's-shoes'],
         })

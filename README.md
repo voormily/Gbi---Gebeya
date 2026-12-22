@@ -60,6 +60,12 @@ npm run build
 
    Re-running is safe and skips existing products by deterministic ID and normalized title. Data comes from DummyJSON (Clothing, Dorm Essentials, Electronics), Open Food Facts (Food & Snacks, keeping only items with a name and image), Open Library (Textbooks with covers), and a curated Local Ethiopian Snacks array using local placeholder images.
 
+## Architecture
+
+[![GBI Gebeya Architecture](docs/assets/architecture.svg)](docs/assets/architecture.svg)
+
+Open the [full-size SVG](docs/assets/architecture.svg) to zoom in and click node links directly to source files on GitHub.
+
 ## Documentation
 
 - [Local Setup Guide](docs/setup.md)

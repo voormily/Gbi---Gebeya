@@ -69,6 +69,15 @@ export default function AdminDashboardPage() {
           <Link to={ROUTES.ADMIN_CATEGORIES} className="btn btn-outline btn-sm">
             Manage Categories
           </Link>
+          <Link to={ROUTES.ADMIN_ORDERS} className="btn btn-outline btn-sm">
+            Order Oversight ({totalOrders} total)
+          </Link>
+          <Link to={ROUTES.ADMIN_APPEALS} className="btn btn-outline btn-sm">
+            Appeals
+          </Link>
+          <Link to={ROUTES.ADMIN_USERS} className="btn btn-outline btn-sm">
+            Registered Accounts
+          </Link>
         </div>
 
         <ErrorBanner message={error} onDismiss={() => setError('')} />
@@ -78,40 +87,47 @@ export default function AdminDashboardPage() {
         ) : (
           <>
             <div className="dashboard-stats">
-              <div className="stat-card">
+              <Link to={ROUTES.ADMIN_USERS} className="stat-card stat-card--link">
                 <p className="stat-card__label">Total Users</p>
                 <p className="stat-card__value">{totalUsers}</p>
-              </div>
-              <div className="stat-card">
+                <span className="stat-card__cta">View accounts →</span>
+              </Link>
+              <Link to={`${ROUTES.ADMIN_SELLERS}?tab=pending`} className="stat-card stat-card--link">
                 <p className="stat-card__label">Pending Seller Requests</p>
                 <p className="stat-card__value">{pendingCount}</p>
-              </div>
-              <div className="stat-card">
+                <span className="stat-card__cta">Review requests →</span>
+              </Link>
+              <Link to={`${ROUTES.ADMIN_SELLERS}?tab=approved`} className="stat-card stat-card--link">
                 <p className="stat-card__label">Approved Campus Sellers</p>
                 <p className="stat-card__value">{approvedCount}</p>
-              </div>
-              <div className="stat-card">
+                <span className="stat-card__cta">Inspect activity →</span>
+              </Link>
+              <Link to={ROUTES.PRODUCTS} className="stat-card stat-card--link">
                 <p className="stat-card__label">Active Products</p>
                 <p className="stat-card__value">{activeProducts}</p>
-              </div>
-              <div className="stat-card">
+                <span className="stat-card__cta">Browse catalog →</span>
+              </Link>
+              <Link to={ROUTES.ADMIN_CATEGORIES} className="stat-card stat-card--link">
                 <p className="stat-card__label">Active Categories</p>
                 <p className="stat-card__value">{activeCategories}</p>
-              </div>
-              <div className="stat-card">
+                <span className="stat-card__cta">Manage categories →</span>
+              </Link>
+              <Link to={ROUTES.ADMIN_ORDERS} className="stat-card stat-card--link">
                 <p className="stat-card__label">Recent Orders (7d)</p>
                 <p className="stat-card__value">{recentOrders}</p>
                 <p className="stat-card__sub">{totalOrders} total orders</p>
-              </div>
+                <span className="stat-card__cta">Inspect orders →</span>
+              </Link>
             </div>
 
             <div className="panel">
-              <h2>MVP Administration Scope</h2>
+              <h2>Administration Scope</h2>
               <p className="text-muted">
-                This protected Admin Portal covers seller onboarding review (approve/reject) and
-                product category management. Full-scope modules (comprehensive user suspension UI,
-                product moderation queue, and global order oversight) are documented as post-MVP
-                extensions.
+                This protected Admin Portal covers seller onboarding review (approve/reject),
+                seller activity inspection, account suspension/banning with reason and
+                reactivation, one-time ban appeals, privacy-minimized account directory, product
+                category management, and global order oversight (inspect details and cancel stuck
+                pending orders).
               </p>
             </div>
           </>

@@ -21,6 +21,7 @@ export default function RegisterPage() {
   const [error, setError] = useState('');
   const [captchaToken, setCaptchaToken] = useState('');
   const [captchaReset, setCaptchaReset] = useState(0);
+  const captchaPending = isTurnstileConfigured && !captchaToken;
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -146,8 +147,17 @@ export default function RegisterPage() {
             onVerify={setCaptchaToken}
             onError={setError}
           />
+          {captchaPending ? (
+            <p className="text-muted" style={{ fontSize: 12, textAlign: 'center', margin: 0 }}>
+              Complete the security check above to continue.
+            </p>
+          ) : null}
 
-          <button type="submit" className="enterprise-btn-primary" disabled={submitting}>
+          <button
+            type="submit"
+            className="enterprise-btn-primary"
+            disabled={submitting || captchaPending}
+          >
             {submitting ? 'Creating Account...' : 'Create Account'}
           </button>
         </form>
@@ -155,7 +165,7 @@ export default function RegisterPage() {
         <GoogleSignInButton
           redirectPath={ROUTES.HOME}
           label="Sign up with Google"
-          disabled={submitting}
+          disabled={submitting || captchaPending}
           onError={setError}
         />
 

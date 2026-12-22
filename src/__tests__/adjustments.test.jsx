@@ -72,6 +72,8 @@ vi.mock('../services/sellerService.js', () => ({
     error: null,
   }),
   reviewSellerApplication: vi.fn().mockResolvedValue({ data: {}, error: null }),
+  getSellerActivitySummary: vi.fn().mockResolvedValue({ data: {}, error: null }),
+  setUserAccountStatus: vi.fn().mockResolvedValue({ data: {}, error: null }),
 }));
 
 vi.mock('../services/productService.js', () => ({

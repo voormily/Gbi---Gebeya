@@ -5,16 +5,20 @@ import ErrorBanner from '../components/common/ErrorBanner.jsx';
 import LoadingState from '../components/common/LoadingState.jsx';
 import ProductCard from '../components/common/ProductCard.jsx';
 import { listCategories } from '../services/categoryService.js';
-import { listPublicProducts } from '../services/productService.js';
+import { listPublicProductsPage } from '../services/productService.js';
 import { sortTopLevelCategories } from '../utils/categoryImages.js';
 import { ROUTES } from '../utils/routes.js';
+
+const PAGE_SIZE = 24;
 
 export default function ProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [categories, setCategories] = useState([]);
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);
   const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [totalCount, setTotalCount] = useState(0);
+  const [loadedQueryKey, setLoadedQueryKey] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
 
@@ -74,39 +78,84 @@ export default function ProductsPage() {
     };
   }, [categories, selectedCategory]);
 
+  const waitingForCategories = Boolean(selectedCategory && !categoriesLoaded);
+  const categoryIdsKey = activeCategoryIds ? activeCategoryIds.join(',') : '';
+  const queryKey = JSON.stringify([
+    categoryIdsKey,
+    searchQuery,
+    minPrice,
+    maxPrice,
+    inStockOnly,
+    sort,
+  ]);
+  const loading = waitingForCategories || loadedQueryKey !== queryKey;
+
   useEffect(() => {
-    if (selectedCategory && !categoriesLoaded) return;
+    if (waitingForCategories) return;
 
     let active = true;
 
-    async function loadProducts() {
-      setLoading(true);
-      setError('');
-      const { data, error: fetchError } = await listPublicProducts({
-        categoryIds: activeCategoryIds,
+    async function fetchFirstPage() {
+      const ids = categoryIdsKey ? categoryIdsKey.split(',') : null;
+      const res = await listPublicProductsPage({
+        categoryIds: ids,
         search: searchQuery,
         minPrice: minPrice !== '' ? minPrice : null,
         maxPrice: maxPrice !== '' ? maxPrice : null,
         inStockOnly,
         sort,
+        limit: PAGE_SIZE,
+        offset: 0,
       });
 
       if (!active) return;
 
-      if (fetchError) {
-        setError(fetchError.message);
+      if (res.error) {
+        setError(res.error.message);
         setProducts([]);
+        setTotalCount(0);
       } else {
-        setProducts(data ?? []);
+        setError('');
+        const pageItems = res.data?.items ?? [];
+        const total = res.data?.totalCount ?? pageItems.length;
+        setProducts(pageItems);
+        setTotalCount(total);
       }
-      setLoading(false);
+      setLoadedQueryKey(queryKey);
     }
 
-    loadProducts();
+    fetchFirstPage();
     return () => {
       active = false;
     };
-  }, [selectedCategory, categoriesLoaded, activeCategoryIds, searchQuery, sort, minPrice, maxPrice, inStockOnly]);
+  }, [waitingForCategories, categoryIdsKey, searchQuery, sort, minPrice, maxPrice, inStockOnly, queryKey]);
+
+  async function handleLoadMore() {
+    if (loadingMore || products.length >= totalCount) return;
+    setLoadingMore(true);
+    setError('');
+    const ids = categoryIdsKey ? categoryIdsKey.split(',') : null;
+    const res = await listPublicProductsPage({
+      categoryIds: ids,
+      search: searchQuery,
+      minPrice: minPrice !== '' ? minPrice : null,
+      maxPrice: maxPrice !== '' ? maxPrice : null,
+      inStockOnly,
+      sort,
+      limit: PAGE_SIZE,
+      offset: products.length,
+    });
+
+    setLoadingMore(false);
+    if (res.error) {
+      setError(res.error.message);
+      return;
+    }
+    const pageItems = res.data?.items ?? [];
+    const total = res.data?.totalCount ?? products.length + pageItems.length;
+    setProducts((prev) => [...prev, ...pageItems]);
+    setTotalCount(total);
+  }
 
   function updateParam(key, value) {
     const next = new URLSearchParams(searchParams);
@@ -171,7 +220,11 @@ export default function ProductsPage() {
           </div>
 
           <div className="shop-controls">
-            <span className="results-count">{products.length} item(s)</span>
+            <span className="results-count">
+              {totalCount > products.length
+                ? `Showing ${products.length} of ${totalCount} item(s)`
+                : `${products.length} item(s)`}
+            </span>
             <label className="sort-field">
               <span>Sort:</span>
               <select
@@ -275,11 +328,28 @@ export default function ProductsPage() {
             onAction={clearFilters}
           />
         ) : (
-          <div className="product-grid">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} onAdded={handleCardFeedback} />
-            ))}
-          </div>
+          <>
+            <div className="product-grid">
+              {products.map((product) => (
+                <ProductCard key={product.id} product={product} onAdded={handleCardFeedback} />
+              ))}
+            </div>
+
+            {products.length < totalCount ? (
+              <div style={{ display: 'flex', justifyContent: 'center', marginTop: 28 }}>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  disabled={loadingMore}
+                  onClick={handleLoadMore}
+                >
+                  {loadingMore
+                    ? 'Loading more...'
+                    : `Load More Products (${totalCount - products.length} remaining)`}
+                </button>
+              </div>
+            ) : null}
+          </>
         )}
       </section>
     </>
