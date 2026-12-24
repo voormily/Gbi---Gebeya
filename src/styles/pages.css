@@ -1694,7 +1694,7 @@
 /* Registered accounts directory & avatars */
 .accounts-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
   gap: 14px;
 }
 
@@ -1706,6 +1706,36 @@
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+}
+
+.account-card__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.account-card__ban-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #9f1239;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.account-card__ban-btn:hover {
+  color: #7f1d1d;
+}
+
+.account-card__ban-btn:focus-visible {
+  outline: 2px solid #9f1239;
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .account-card__body {

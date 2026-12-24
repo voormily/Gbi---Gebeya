@@ -25,6 +25,7 @@ const {
   listBanAppealsMock,
   reviewBanAppealMock,
   listRegisteredAccountsMock,
+  setUserAccountStatusMock,
 } = vi.hoisted(() => ({
   listCategoriesMock: vi.fn(),
   createCategoryMock: vi.fn(),
@@ -38,6 +39,7 @@ const {
   listBanAppealsMock: vi.fn(),
   reviewBanAppealMock: vi.fn(),
   listRegisteredAccountsMock: vi.fn(),
+  setUserAccountStatusMock: vi.fn(),
 }));
 
 vi.mock('../services/categoryService.js', () => ({
@@ -58,6 +60,10 @@ vi.mock('../services/orderService.js', () => ({
   updateOrderStatus: updateOrderStatusMock,
   listBuyerOrders: listBuyerOrdersMock,
   cancelPendingOrder: vi.fn().mockResolvedValue({ data: {}, error: null }),
+}));
+
+vi.mock('../services/sellerService.js', () => ({
+  setUserAccountStatus: setUserAccountStatusMock,
 }));
 
 vi.mock('../services/appealService.js', async (importOriginal) => {
@@ -289,6 +295,65 @@ describe('Category covers, cancellation reasons, ban appeals, accounts directory
 
     expect(await screen.findByText('Hanna Tesfaye')).toBeInTheDocument();
     expect(screen.getByText('hanna@uni.edu')).toBeInTheDocument();
+  });
+
+  it('runs the two-step ban account confirmation and reason popup on AdminUsersPage', async () => {
+    listRegisteredAccountsMock.mockResolvedValue({
+      data: [
+        {
+          id: 'u-42',
+          full_name: 'Samrawit Solomon',
+          email: 'samriyo2023@gmail.com',
+          profile_image_url: null,
+          role: 'buyer',
+          account_status: 'active',
+        },
+        {
+          id: 'u-admin',
+          full_name: 'Platform Admin',
+          email: 'admin@uni.edu',
+          profile_image_url: null,
+          role: 'admin',
+          account_status: 'active',
+        },
+      ],
+      error: null,
+    });
+    setUserAccountStatusMock.mockResolvedValue({
+      data: { id: 'u-42', account_status: 'suspended' },
+      error: null,
+    });
+
+    render(
+      <MemoryRouter>
+        <AdminUsersPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Samrawit Solomon')).toBeInTheDocument();
+    // Only non-admin active accounts show "Ban account"
+    const banLinks = screen.getAllByRole('button', { name: /^Ban account$/i });
+    expect(banLinks).toHaveLength(1);
+
+    fireEvent.click(banLinks[0]);
+    const confirmDialog = screen.getByRole('alertdialog');
+    expect(within(confirmDialog).getByText(/Are you sure, ban this account\?/i)).toBeInTheDocument();
+    expect(within(confirmDialog).getByRole('button', { name: /^Cancel$/i })).toBeInTheDocument();
+
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: /^Ban$/i }));
+    const reasonDialog = screen.getByRole('alertdialog');
+    const reasonInput = within(reasonDialog).getByLabelText('Ban Reason');
+    fireEvent.change(reasonInput, { target: { value: 'Inappropriate content' } });
+    fireEvent.click(within(reasonDialog).getByRole('button', { name: /^Ban$/i }));
+
+    await waitFor(() => {
+      expect(setUserAccountStatusMock).toHaveBeenCalledWith({
+        userId: 'u-42',
+        status: 'suspended',
+        reason: 'Inappropriate content',
+      });
+    });
+    expect(await screen.findByText(/has been banned/i)).toBeInTheDocument();
   });
 
   it('renders Privacy Policy, User Agreement, and Contact the Dev with Telegram link', () => {
