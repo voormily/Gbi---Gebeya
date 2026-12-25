@@ -43,7 +43,7 @@ export function validateEthiopianPhone(value, { required = true } = {}) {
       return 'Phone number must contain only digits.';
     }
     if (!/^0[79]/.test(compact)) {
-      return 'phone numbers must start with 09 or 07.';
+      return 'Phone numbers must start with 09 or 07.';
     }
     if (compact.length !== 10) {
       return 'Phone numbers starting with 09 or 07 must be exactly 10 digits (e.g. 0911223344).';

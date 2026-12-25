@@ -131,7 +131,7 @@ describe('Requested marketplace adjustments', () => {
     expect(validateEthiopianPhone('0912345')).toMatch(/exactly 10 digits/i);
     expect(validateEthiopianPhone('+25191122334')).toMatch(/exactly 12 digits/i);
     expect(validateEthiopianPhone('+2519112233445')).toMatch(/exactly 12 digits/i);
-    expect(validateEthiopianPhone('1234567890')).toMatch(/Ethiopian phone number/i);
+    expect(validateEthiopianPhone('1234567890')).toMatch(/Enter a valid phone number/i);
   });
 
   it('searches and ranks categories by name, slug, and description', () => {

@@ -5,20 +5,35 @@
  * sellers, active products, active categories, 7-day & total orders) as clickable navigation cards,
  * alongside quick links to Seller Approvals, Categories, Order Oversight, Appeals, and Registered Accounts.
  */
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ErrorBanner from '../../components/common/ErrorBanner.jsx';
 import LoadingState from '../../components/common/LoadingState.jsx';
+import { listBanAppeals } from '../../services/appealService.js';
 import { listCategories } from '../../services/categoryService.js';
+import { listAllOrders } from '../../services/orderService.js';
 import { getAdminDashboardMetrics, listSellerApplications } from '../../services/sellerService.js';
+import { ADMIN_BADGE_EVENT, countUnseenItems } from '../../utils/adminBadges.js';
 import { ROUTES } from '../../utils/routes.js';
+import { AuthContext } from '../auth/authContext.js';
 
 export default function AdminDashboardPage() {
+  const auth = useContext(AuthContext);
+  const adminId = auth?.profile?.id;
   const [applications, setApplications] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [pendingOrders, setPendingOrders] = useState([]);
+  const [appeals, setAppeals] = useState([]);
   const [metrics, setMetrics] = useState(null);
+  const [badgeTick, setBadgeTick] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    const handleBadgeUpdate = () => setBadgeTick((t) => t + 1);
+    window.addEventListener(ADMIN_BADGE_EVENT, handleBadgeUpdate);
+    return () => window.removeEventListener(ADMIN_BADGE_EVENT, handleBadgeUpdate);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -47,6 +62,25 @@ export default function AdminDashboardPage() {
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+
+    async function loadBadgeSources() {
+      const [ordersRes, appealsRes] = await Promise.all([
+        listAllOrders({ status: 'pending' }),
+        listBanAppeals(),
+      ]);
+      if (!active) return;
+      setPendingOrders(ordersRes.error ? [] : (ordersRes.data ?? []));
+      setAppeals(appealsRes.error ? [] : (appealsRes.data ?? []));
+    }
+
+    loadBadgeSources();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const totalUsers = metrics?.total_users ?? 0;
   const pendingCount =
     metrics?.pending_sellers ?? applications.filter((a) => a.approval_status === 'pending').length;
@@ -59,6 +93,23 @@ export default function AdminDashboardPage() {
   const recentOrders = metrics?.recent_orders_7d ?? 0;
   const totalOrders = metrics?.total_orders ?? 0;
 
+  void badgeTick;
+  const unseenSellers = countUnseenItems(
+    adminId,
+    'sellers',
+    applications.filter((a) => a.approval_status === 'pending').map((a) => a.user_id)
+  );
+  const unseenOrders = countUnseenItems(
+    adminId,
+    'orders',
+    pendingOrders.map((o) => o.id)
+  );
+  const unseenAppeals = countUnseenItems(
+    adminId,
+    'appeals',
+    appeals.filter((a) => a.status === 'received').map((a) => a.id)
+  );
+
   return (
     <>
       <section className="page-header">
@@ -70,17 +121,32 @@ export default function AdminDashboardPage() {
 
       <section className="page-section container">
         <div className="dashboard-nav">
-          <Link to={ROUTES.ADMIN_SELLERS} className="btn btn-primary btn-sm">
+          <Link to={ROUTES.ADMIN_SELLERS} className="btn btn-primary btn-sm btn--badged">
             Review Seller Applications ({pendingCount} pending)
+            {unseenSellers > 0 ? (
+              <span className="btn-count-badge" aria-label={`${unseenSellers} unviewed`}>
+                {unseenSellers}
+              </span>
+            ) : null}
           </Link>
           <Link to={ROUTES.ADMIN_CATEGORIES} className="btn btn-outline btn-sm">
             Manage Categories
           </Link>
-          <Link to={ROUTES.ADMIN_ORDERS} className="btn btn-outline btn-sm">
+          <Link to={ROUTES.ADMIN_ORDERS} className="btn btn-outline btn-sm btn--badged">
             Order Oversight ({totalOrders} total)
+            {unseenOrders > 0 ? (
+              <span className="btn-count-badge" aria-label={`${unseenOrders} unviewed`}>
+                {unseenOrders}
+              </span>
+            ) : null}
           </Link>
-          <Link to={ROUTES.ADMIN_APPEALS} className="btn btn-outline btn-sm">
+          <Link to={ROUTES.ADMIN_APPEALS} className="btn btn-outline btn-sm btn--badged">
             Appeals
+            {unseenAppeals > 0 ? (
+              <span className="btn-count-badge" aria-label={`${unseenAppeals} unviewed`}>
+                {unseenAppeals}
+              </span>
+            ) : null}
           </Link>
           <Link to={ROUTES.ADMIN_USERS} className="btn btn-outline btn-sm">
             Registered Accounts

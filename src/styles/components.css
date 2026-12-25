@@ -208,6 +208,29 @@
   place-items: center;
 }
 
+.nav-count-badge {
+  position: absolute;
+  top: -7px;
+  right: -13px;
+  background: var(--color-terracotta);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  min-width: 17px;
+  height: 17px;
+  padding-inline: 4px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.nav-link--badged {
+  position: relative;
+}
+
 .mobile-menu-btn {
   display: none;
   min-width: 44px;
@@ -598,6 +621,11 @@
     align-items: center;
     padding-inline: 8px;
     border-radius: var(--radius-sm);
+  }
+
+  .nav-count-badge {
+    position: static;
+    margin-left: 6px;
   }
 
   .nav-links a:hover,

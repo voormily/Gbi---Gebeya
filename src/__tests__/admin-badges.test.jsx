@@ -1,4 +1,4 @@
-/**
+g/**
  * Admin Unviewed Process Badges Test Suite
  *
  * Verifies the Cart-style terracotta count badges for unviewed admin items:

@@ -7,13 +7,14 @@
  * - Expandable order details showing buyer/seller info, fulfillment notes, and cancellation actor metadata.
  * - Lets admins cancel stuck `pending` orders via `<ConfirmDialog />` (restoring product stock atomically).
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import EmptyState from '../../components/common/EmptyState.jsx';
 import ErrorBanner from '../../components/common/ErrorBanner.jsx';
 import LoadingState from '../../components/common/LoadingState.jsx';
 import { listAllOrders, updateOrderStatus } from '../../services/orderService.js';
+import { markItemsSeen } from '../../utils/adminBadges.js';
 import {
   formatFulfillmentLabel,
   formatOrderStatusLabel,
@@ -21,6 +22,7 @@ import {
   ORDER_STATUS,
 } from '../../utils/roles.js';
 import { ROUTES } from '../../utils/routes.js';
+import { AuthContext } from '../auth/authContext.js';
 
 const STATUS_TABS = [
   { value: 'all', label: 'All' },
@@ -32,6 +34,8 @@ const STATUS_TABS = [
 ];
 
 export default function AdminOrdersPage() {
+  const auth = useContext(AuthContext);
+  const adminId = auth?.profile?.id;
   const [searchParams] = useSearchParams();
   const [orders, setOrders] = useState([]);
   const [statusFilter, setStatusFilter] = useState('all');
@@ -54,7 +58,13 @@ export default function AdminOrdersPage() {
       if (fetchError) {
         setError(fetchError.message);
       } else {
-        setOrders(data ?? []);
+        const list = data ?? [];
+        setOrders(list);
+        markItemsSeen(
+          adminId,
+          'orders',
+          list.filter((o) => o.status === ORDER_STATUS.PENDING).map((o) => o.id)
+        );
       }
       setLoading(false);
     }
@@ -63,7 +73,7 @@ export default function AdminOrdersPage() {
     return () => {
       active = false;
     };
-  }, [reloadTick]);
+  }, [reloadTick, adminId]);
 
   const countsByStatus = useMemo(() => {
     const counts = { all: orders.length };

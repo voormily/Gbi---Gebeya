@@ -471,7 +471,7 @@ describe('Seller & Admin workflows (GGB-99)', () => {
     fireEvent.click(submitBtn);
 
     expect(
-      await screen.findByText(/Ethiopian phone numbers starting with 09 or 07 must be exactly 10 digits/i)
+      await screen.findByText(/Phone numbers starting with 09 or 07 must be exactly 10 digits/i)
     ).toBeInTheDocument();
     expect(phoneInput).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText(/Business \/ Store Name must be at least 2 characters/i)).toBeInTheDocument();
@@ -481,7 +481,7 @@ describe('Seller & Admin workflows (GGB-99)', () => {
     fireEvent.change(phoneInput, { target: { value: '0911223344' } });
     expect(phoneInput).toHaveAttribute('aria-invalid', 'false');
     expect(
-      screen.queryByText(/Ethiopian phone numbers starting with 09 or 07 must be exactly 10 digits/i)
+      screen.queryByText(/Phone numbers starting with 09 or 07 must be exactly 10 digits/i)
     ).not.toBeInTheDocument();
   });
 });
