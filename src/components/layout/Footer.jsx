@@ -44,6 +44,7 @@ export default function Footer() {
                 <Link to={ROUTES.ADMIN_CATEGORIES}>Categories</Link>
                 <Link to={ROUTES.ADMIN_ORDERS}>Order Oversight</Link>
                 <Link to={ROUTES.ADMIN_APPEALS}>Appeals</Link>
+                <Link to={ROUTES.ADMIN_REPORTS}>Listing Reports</Link>
                 <Link to={ROUTES.ADMIN_USERS}>Registered Accounts</Link>
               </div>
 

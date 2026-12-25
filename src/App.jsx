@@ -50,6 +50,7 @@ const AdminSellersPage = lazy(() => import('./features/admin/AdminSellersPage.js
 const AdminCategoriesPage = lazy(() => import('./features/admin/AdminCategoriesPage.jsx'));
 const AdminOrdersPage = lazy(() => import('./features/admin/AdminOrdersPage.jsx'));
 const AdminAppealsPage = lazy(() => import('./features/admin/AdminAppealsPage.jsx'));
+const AdminReportsPage = lazy(() => import('./features/admin/AdminReportsPage.jsx'));
 const AdminUsersPage = lazy(() => import('./features/admin/AdminUsersPage.jsx'));
 
 function RouteFallback() {
@@ -199,6 +200,14 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
                     <AdminAppealsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path={ROUTES.ADMIN_REPORTS}
+                element={
+                  <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
+                    <AdminReportsPage />
                   </ProtectedRoute>
                 }
               />

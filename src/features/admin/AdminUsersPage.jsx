@@ -25,8 +25,15 @@ const BAN_REASON_PRESETS = [
   'Violation of campus marketplace rules',
 ];
 
+const ROLE_GROUPS = [
+  { key: 'admin', label: 'Administrators' },
+  { key: 'seller', label: 'Sellers' },
+  { key: 'buyer', label: 'Buyers' },
+];
+
 export default function AdminUsersPage() {
   const [accounts, setAccounts] = useState([]);
+  const [roleFilter, setRoleFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -77,13 +84,112 @@ export default function AdminUsersPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [banModal, unbanAccount, busyId]);
 
-  const visibleAccounts = useMemo(() => {
+  const searchMatchedAccounts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return accounts;
     return accounts.filter((account) =>
-      [account.full_name, account.email].filter(Boolean).join(' ').toLowerCase().includes(q)
+      [account.full_name, account.email, account.role].filter(Boolean).join(' ').toLowerCase().includes(q)
     );
   }, [accounts, searchQuery]);
+
+  const roleCounts = useMemo(() => {
+    const counts = {
+      all: searchMatchedAccounts.length,
+      admin: 0,
+      seller: 0,
+      buyer: 0,
+      banned: 0,
+    };
+    for (const account of searchMatchedAccounts) {
+      const role = account.role || 'buyer';
+      if (role === 'admin') counts.admin += 1;
+      else if (role === 'seller') counts.seller += 1;
+      else counts.buyer += 1;
+      if (account.account_status === 'suspended') counts.banned += 1;
+    }
+    return counts;
+  }, [searchMatchedAccounts]);
+
+  const visibleAccounts = useMemo(() => {
+    if (roleFilter === 'all') return searchMatchedAccounts;
+    if (roleFilter === 'banned') {
+      return searchMatchedAccounts.filter((account) => account.account_status === 'suspended');
+    }
+    return searchMatchedAccounts.filter((account) => (account.role || 'buyer') === roleFilter);
+  }, [searchMatchedAccounts, roleFilter]);
+
+  const groupedSections = useMemo(() => {
+    if (roleFilter !== 'all') return [];
+    return ROLE_GROUPS.map((group) => ({
+      ...group,
+      items: visibleAccounts.filter((account) => (account.role || 'buyer') === group.key),
+    })).filter((group) => group.items.length > 0);
+  }, [roleFilter, visibleAccounts]);
+
+  function renderAccountCard(account) {
+    const displayName = account.full_name || 'Unnamed User';
+    const roleLabel = account.role || 'buyer';
+    const isBanned = account.account_status === 'suspended';
+    const canBan = !isBanned && roleLabel !== 'admin';
+
+    return (
+      <article key={account.id} className="account-card">
+        {account.profile_image_url ? (
+          <img
+            src={account.profile_image_url}
+            alt={`${displayName} profile`}
+            className="account-avatar account-avatar--lg"
+          />
+        ) : (
+          <span
+            className="account-avatar account-avatar--lg account-avatar--initials"
+            aria-hidden="true"
+          >
+            {getUserInitials(account.full_name, account.email)}
+          </span>
+        )}
+
+        <div className="account-card__body">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <h2 className="account-card__name">{displayName}</h2>
+            <span className="meta-pill" style={{ fontSize: 11, textTransform: 'capitalize' }}>
+              {roleLabel}
+            </span>
+          </div>
+          <p className="account-card__email">{account.email || 'No email on file'}</p>
+        </div>
+
+        <div className="account-card__actions">
+          {isBanned ? (
+            <>
+              <span className="status-pill status-pill--rejected">Banned</span>
+              <button
+                type="button"
+                className="account-card__unban-btn"
+                disabled={busyId === account.id}
+                onClick={() => openUnbanModal(account)}
+              >
+                Unban account
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="status-pill status-pill--active">Active</span>
+              {canBan ? (
+                <button
+                  type="button"
+                  className="account-card__ban-btn"
+                  onClick={() => openBanModal(account)}
+                >
+                  Ban account
+                </button>
+              ) : null}
+            </>
+          )}
+        </div>
+      </article>
+    );
+  }
 
   function openBanModal(account) {
     setError('');
@@ -217,6 +323,32 @@ export default function AdminUsersPage() {
           ) : null}
         </div>
 
+        <div
+          className="filter-pills"
+          role="tablist"
+          aria-label="Filter accounts by role"
+          style={{ marginBottom: 16 }}
+        >
+          {[
+            { value: 'all', label: 'All' },
+            { value: 'admin', label: 'Admins' },
+            { value: 'seller', label: 'Sellers' },
+            { value: 'buyer', label: 'Buyers' },
+            { value: 'banned', label: 'Banned' },
+          ].map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              role="tab"
+              aria-selected={roleFilter === tab.value}
+              className={`filter-pill ${roleFilter === tab.value ? 'active' : ''}`}
+              onClick={() => setRoleFilter(tab.value)}
+            >
+              {tab.label} ({roleCounts[tab.value] || 0})
+            </button>
+          ))}
+        </div>
+
         <ErrorBanner message={error} onDismiss={() => setError('')} />
         {statusMessage ? (
           <div className="form-status success" role="status">
@@ -233,70 +365,28 @@ export default function AdminUsersPage() {
             description={
               accounts.length === 0
                 ? 'Registered GBI Gebeya users will appear here.'
-                : 'Try searching with a different name or email.'
+                : 'Try searching with a different name or switching role tabs.'
             }
           />
-        ) : (
-          <div className="accounts-grid">
-            {visibleAccounts.map((account) => {
-              const displayName = account.full_name || 'Unnamed User';
-              const isBanned = account.account_status === 'suspended';
-              const canBan = !isBanned && account.role !== 'admin';
-
-              return (
-                <article key={account.id} className="account-card">
-                  {account.profile_image_url ? (
-                    <img
-                      src={account.profile_image_url}
-                      alt={`${displayName} profile`}
-                      className="account-avatar account-avatar--lg"
-                    />
-                  ) : (
-                    <span
-                      className="account-avatar account-avatar--lg account-avatar--initials"
-                      aria-hidden="true"
-                    >
-                      {getUserInitials(account.full_name, account.email)}
-                    </span>
-                  )}
-
-                  <div className="account-card__body">
-                    <h2 className="account-card__name">{displayName}</h2>
-                    <p className="account-card__email">{account.email || 'No email on file'}</p>
-                  </div>
-
-                  <div className="account-card__actions">
-                    {isBanned ? (
-                      <>
-                        <span className="status-pill status-pill--rejected">Banned</span>
-                        <button
-                          type="button"
-                          className="account-card__unban-btn"
-                          disabled={busyId === account.id}
-                          onClick={() => openUnbanModal(account)}
-                        >
-                          Unban account
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <span className="status-pill status-pill--active">Active</span>
-                        {canBan ? (
-                          <button
-                            type="button"
-                            className="account-card__ban-btn"
-                            onClick={() => openBanModal(account)}
-                          >
-                            Ban account
-                          </button>
-                        ) : null}
-                      </>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
+        ) : roleFilter === 'all' ? (
+          <div style={{ display: 'grid', gap: 28 }}>
+            {groupedSections.map((group) => (
+              <section key={group.key} aria-label={group.label}>
+                <h2
+                  className="enterprise-section-title"
+                  style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}
+                >
+                  <span>{group.label}</span>
+                  <span className="meta-pill" style={{ fontSize: 12 }}>
+                    {group.items.length}
+                  </span>
+                </h2>
+                <div className="accounts-grid">{group.items.map(renderAccountCard)}</div>
+              </section>
+            ))}
           </div>
+        ) : (
+          <div className="accounts-grid">{visibleAccounts.map(renderAccountCard)}</div>
         )}
       </section>
 

@@ -12,6 +12,7 @@ import LoadingState from '../../components/common/LoadingState.jsx';
 import { listBanAppeals } from '../../services/appealService.js';
 import { listCategories } from '../../services/categoryService.js';
 import { listAllOrders } from '../../services/orderService.js';
+import { listSellerReports } from '../../services/reportService.js';
 import { getAdminDashboardMetrics, listSellerApplications } from '../../services/sellerService.js';
 import { ADMIN_BADGE_EVENT, countUnseenItems } from '../../utils/adminBadges.js';
 import { ROUTES } from '../../utils/routes.js';
@@ -24,6 +25,7 @@ export default function AdminDashboardPage() {
   const [categories, setCategories] = useState([]);
   const [pendingOrders, setPendingOrders] = useState([]);
   const [appeals, setAppeals] = useState([]);
+  const [reports, setReports] = useState([]);
   const [metrics, setMetrics] = useState(null);
   const [badgeTick, setBadgeTick] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -66,13 +68,15 @@ export default function AdminDashboardPage() {
     let active = true;
 
     async function loadBadgeSources() {
-      const [ordersRes, appealsRes] = await Promise.all([
+      const [ordersRes, appealsRes, reportsRes] = await Promise.all([
         listAllOrders({ status: 'pending' }),
         listBanAppeals(),
+        listSellerReports(),
       ]);
       if (!active) return;
       setPendingOrders(ordersRes.error ? [] : (ordersRes.data ?? []));
       setAppeals(appealsRes.error ? [] : (appealsRes.data ?? []));
+      setReports(reportsRes.error ? [] : (reportsRes.data ?? []));
     }
 
     loadBadgeSources();
@@ -108,6 +112,11 @@ export default function AdminDashboardPage() {
     adminId,
     'appeals',
     appeals.filter((a) => a.status === 'received').map((a) => a.id)
+  );
+  const unseenReports = countUnseenItems(
+    adminId,
+    'reports',
+    reports.filter((r) => r.status === 'open').map((r) => r.id)
   );
 
   return (
@@ -145,6 +154,14 @@ export default function AdminDashboardPage() {
             {unseenAppeals > 0 ? (
               <span className="btn-count-badge" aria-label={`${unseenAppeals} unviewed`}>
                 {unseenAppeals}
+              </span>
+            ) : null}
+          </Link>
+          <Link to={ROUTES.ADMIN_REPORTS} className="btn btn-outline btn-sm btn--badged">
+            Listing Reports
+            {unseenReports > 0 ? (
+              <span className="btn-count-badge" aria-label={`${unseenReports} unviewed`}>
+                {unseenReports}
               </span>
             ) : null}
           </Link>

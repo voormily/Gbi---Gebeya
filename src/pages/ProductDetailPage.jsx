@@ -14,13 +14,14 @@ import ProductCard from '../components/common/ProductCard.jsx';
 import { useAuth } from '../features/auth/useAuth.js';
 import { addToCart } from '../services/cartService.js';
 import { getProductById, listPublicProducts } from '../services/productService.js';
+import { REPORT_REASONS, submitSellerReport } from '../services/reportService.js';
 import { NEUTRAL_PRODUCT_PLACEHOLDER } from '../utils/categoryImages.js';
 import { formatPrice } from '../utils/roles.js';
 import { ROUTES } from '../utils/routes.js';
 
 export default function ProductDetailPage() {
   const { id } = useParams();
-  const { isAuthenticated, isAdmin } = useAuth();
+  const { user, isAuthenticated, isAdmin } = useAuth();
   const navigate = useNavigate();
 
   const [product, setProduct] = useState(null);
@@ -30,6 +31,23 @@ export default function ProductDetailPage() {
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportReasons, setReportReasons] = useState([]);
+  const [reportDetails, setReportDetails] = useState('');
+  const [reportError, setReportError] = useState('');
+  const [reportNotice, setReportNotice] = useState('');
+  const [reporting, setReporting] = useState(false);
+
+  useEffect(() => {
+    if (!reportOpen) return undefined;
+    function handleKeyDown(event) {
+      if (event.key === 'Escape' && !reporting) {
+        setReportOpen(false);
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [reportOpen, reporting]);
 
   useEffect(() => {
     let active = true;
@@ -114,8 +132,54 @@ export default function ProductDetailPage() {
     );
   }
 
+  function openReportModal() {
+    if (!isAuthenticated) {
+      navigate(ROUTES.LOGIN);
+      return;
+    }
+    setReportReasons([]);
+    setReportDetails('');
+    setReportError('');
+    setReportOpen(true);
+  }
+
+  function toggleReportReason(preset) {
+    setReportReasons((prev) =>
+      prev.includes(preset) ? prev.filter((item) => item !== preset) : [...prev, preset]
+    );
+    setReportError('');
+  }
+
+  async function handleSubmitReport(event) {
+    event.preventDefault();
+    if (reportReasons.length === 0) {
+      setReportError('Please select at least one reason for reporting this listing.');
+      return;
+    }
+    setReporting(true);
+    setReportError('');
+
+    const { error: submitErr } = await submitSellerReport({
+      productId: product.id,
+      reasons: reportReasons,
+      details: reportDetails,
+    });
+    setReporting(false);
+
+    if (submitErr) {
+      setReportError(submitErr.message);
+      return;
+    }
+
+    setReportOpen(false);
+    setReportReasons([]);
+    setReportDetails('');
+    setReportNotice('Report submitted. An administrator will review this listing.');
+  }
+
   const maxStock = Number(product.stock_quantity ?? 0);
   const inStock = maxStock > 0;
+  const canReport = !isAdmin && (!user?.id || user.id !== product.seller_id);
 
   return (
     <>
@@ -249,9 +313,121 @@ export default function ProductDetailPage() {
               {product.seller?.bio ? (
                 <p className="seller-box__bio">{product.seller.bio}</p>
               ) : null}
+              {canReport ? (
+                <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--color-border)' }}>
+                  <button
+                    type="button"
+                    className="account-card__ban-btn"
+                    onClick={openReportModal}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                  >
+                    <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: 15 }}>
+                      flag
+                    </span>
+                    Report Listing / Seller
+                  </button>
+                </div>
+              ) : null}
             </div>
+            {reportNotice ? (
+              <div className="form-status success" role="status" style={{ marginTop: 12 }}>
+                {reportNotice}
+              </div>
+            ) : null}
           </div>
         </div>
+
+        {reportOpen ? (
+          <div
+            className="confirm-backdrop"
+            role="presentation"
+            onClick={(event) => {
+              if (event.target === event.currentTarget && !reporting) {
+                setReportOpen(false);
+              }
+            }}
+          >
+            <form
+              className="confirm-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="report-listing-title"
+              onSubmit={handleSubmitReport}
+            >
+              <div className="confirm-dialog__header">
+                <span className="confirm-dialog__icon" aria-hidden="true">
+                  <span className="material-symbols-rounded">flag</span>
+                </span>
+                <div>
+                  <h2 id="report-listing-title" className="confirm-dialog__title">
+                    Report inappropriate listing
+                  </h2>
+                  <p className="confirm-dialog__message">
+                    Report <strong>{product.title}</strong> so an administrator can review it and
+                    take action if needed.
+                  </p>
+                </div>
+              </div>
+
+              <div className="form-stack" style={{ marginTop: 14 }}>
+                <p className="text-muted" style={{ fontSize: 13 }}>
+                  Select all reasons that apply.
+                </p>
+                <div
+                  style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}
+                  aria-label="Report reasons"
+                >
+                  {REPORT_REASONS.map((preset) => {
+                    const selected = reportReasons.includes(preset);
+                    return (
+                      <button
+                        key={preset}
+                        type="button"
+                        aria-pressed={selected}
+                        className={`filter-pill filter-pill--sub ${selected ? 'active' : ''}`}
+                        onClick={() => toggleReportReason(preset)}
+                      >
+                        {preset}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="form-field">
+                  <label htmlFor="report-listing-details">Additional details (optional)</label>
+                  <textarea
+                    id="report-listing-details"
+                    rows={3}
+                    maxLength={1000}
+                    value={reportDetails}
+                    onChange={(e) => setReportDetails(e.target.value)}
+                    placeholder="Share anything that helps an admin assess this report..."
+                  />
+                </div>
+
+                {reportError ? (
+                  <p className="field-error" role="alert">
+                    {reportError}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="confirm-dialog__actions">
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline"
+                  disabled={reporting}
+                  onClick={() => setReportOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-sm btn-danger" disabled={reporting}>
+                  {reporting ? 'Submitting...' : 'Submit Report'}
+                </button>
+              </div>
+            </form>
+          </div>
+        ) : null}
 
         {related.length > 0 ? (
           <div className="related-section">

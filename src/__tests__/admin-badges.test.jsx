@@ -33,6 +33,15 @@ vi.mock('../services/orderService.js', () => ({
     ],
     error: null,
   }),
+  listSellerOrderItems: vi.fn().mockResolvedValue({
+    data: [
+      { order_id: 's-order-1', order_status: 'pending' },
+      { order_id: 's-order-1', order_status: 'pending' },
+      { order_id: 's-order-2', order_status: 'pending' },
+      { order_id: 's-order-3', order_status: 'completed' },
+    ],
+    error: null,
+  }),
 }));
 
 vi.mock('../services/appealService.js', () => ({
@@ -40,6 +49,16 @@ vi.mock('../services/appealService.js', () => ({
     data: [
       { id: 'appeal-1', status: 'received' },
       { id: 'appeal-2', status: 'rejected' },
+    ],
+    error: null,
+  }),
+}));
+
+vi.mock('../services/reportService.js', () => ({
+  listSellerReports: vi.fn().mockResolvedValue({
+    data: [
+      { id: 'report-1', status: 'open' },
+      { id: 'report-2', status: 'dismissed' },
     ],
     error: null,
   }),
@@ -103,18 +122,58 @@ describe('Admin unviewed process badges', () => {
       </AuthContext.Provider>
     );
 
-    expect(await screen.findByRole('link', { name: /Admin \(4 unviewed\)/i })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Admin \(5 unviewed\)/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Seller Approvals/i })).toHaveTextContent('1');
     expect(screen.getByRole('link', { name: /Order Oversight/i })).toHaveTextContent('2');
     expect(screen.getByRole('link', { name: /Appeals/i })).toHaveTextContent('1');
+    expect(screen.getByRole('link', { name: /Reports/i })).toHaveTextContent('1');
 
     act(() => {
       markItemsSeen('admin-1', 'sellers', ['seller-1']);
     });
 
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: /Admin \(3 unviewed\)/i })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /Admin \(4 unviewed\)/i })).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /Seller Approvals/i })).not.toHaveTextContent('1');
+    });
+  });
+
+  it('renders unviewed count badge for distinct pending orders on seller Incoming Orders link', async () => {
+    render(
+      <AuthContext.Provider
+        value={{
+          user: { id: 'seller-u1' },
+          profile: {
+            id: 'seller-u1',
+            role: 'seller',
+            seller_status: 'approved',
+            account_status: 'active',
+            full_name: 'Seller User',
+            email: 'seller@uni.edu',
+          },
+          isAuthenticated: true,
+          isAdmin: false,
+          isApprovedSeller: true,
+          signOut: vi.fn(),
+        }}
+      >
+        <MemoryRouter>
+          <Navbar />
+        </MemoryRouter>
+      </AuthContext.Provider>
+    );
+
+    const incomingLink = await screen.findByRole('link', { name: /Incoming Orders/i });
+    await waitFor(() => {
+      expect(incomingLink).toHaveTextContent('2');
+    });
+
+    act(() => {
+      markItemsSeen('seller-u1', 'seller_orders', ['s-order-1', 's-order-2']);
+    });
+
+    await waitFor(() => {
+      expect(incomingLink).not.toHaveTextContent('2');
     });
   });
 });

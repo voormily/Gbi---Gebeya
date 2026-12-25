@@ -11,8 +11,9 @@ import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth.js';
 import { listBanAppeals } from '../../services/appealService.js';
 import { getCart } from '../../services/cartService.js';
-import { listAllOrders } from '../../services/orderService.js';
+import { listAllOrders, listSellerOrderItems } from '../../services/orderService.js';
 import { listPublicProducts } from '../../services/productService.js';
+import { listSellerReports } from '../../services/reportService.js';
 import { listSellerApplications } from '../../services/sellerService.js';
 import { ADMIN_BADGE_EVENT, countUnseenItems } from '../../utils/adminBadges.js';
 import { NEUTRAL_PRODUCT_PLACEHOLDER } from '../../utils/categoryImages.js';
@@ -23,10 +24,12 @@ export default function Navbar() {
   const { isAuthenticated, isAdmin, isApprovedSeller, profile, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [cartCount, setCartCount] = useState(0);
+  const [sellerOrderCount, setSellerOrderCount] = useState(0);
   const [adminBadges, setAdminBadges] = useState({
     sellers: 0,
     orders: 0,
     appeals: 0,
+    reports: 0,
     total: 0,
   });
   const [searchParams] = useSearchParams();
@@ -69,14 +72,15 @@ export default function Navbar() {
 
     async function loadAdminBadges() {
       if (!isAuthenticated || !isAdmin) {
-        if (active) setAdminBadges({ sellers: 0, orders: 0, appeals: 0, total: 0 });
+        if (active) setAdminBadges({ sellers: 0, orders: 0, appeals: 0, reports: 0, total: 0 });
         return;
       }
 
-      const [sellersRes, ordersRes, appealsRes] = await Promise.all([
+      const [sellersRes, ordersRes, appealsRes, reportsRes] = await Promise.all([
         listSellerApplications({ status: 'pending' }),
         listAllOrders({ status: 'pending' }),
         listBanAppeals(),
+        listSellerReports(),
       ]);
       if (!active) return;
 
@@ -104,8 +108,23 @@ export default function Navbar() {
               .filter((appeal) => appeal.status === 'received')
               .map((appeal) => appeal.id)
           );
+      const reports = reportsRes.error
+        ? 0
+        : countUnseenItems(
+            adminId,
+            'reports',
+            (reportsRes.data ?? [])
+              .filter((report) => report.status === 'open')
+              .map((report) => report.id)
+          );
 
-      setAdminBadges({ sellers, orders, appeals, total: sellers + orders + appeals });
+      setAdminBadges({
+        sellers,
+        orders,
+        appeals,
+        reports,
+        total: sellers + orders + appeals + reports,
+      });
     }
 
     loadAdminBadges();
@@ -117,6 +136,44 @@ export default function Navbar() {
       window.removeEventListener(ADMIN_BADGE_EVENT, handleBadgeUpdate);
     };
   }, [isAuthenticated, isAdmin, profile?.id]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadSellerOrderBadge() {
+      if (!isAuthenticated || isAdmin || !isApprovedSeller) {
+        if (active) setSellerOrderCount(0);
+        return;
+      }
+
+      const { data, error } = await listSellerOrderItems();
+      if (!active) return;
+
+      if (error) {
+        setSellerOrderCount(0);
+        return;
+      }
+
+      const pendingOrderIds = [
+        ...new Set(
+          (data ?? [])
+            .filter((item) => item.order_status === 'pending')
+            .map((item) => item.order_id)
+            .filter(Boolean)
+        ),
+      ];
+      setSellerOrderCount(countUnseenItems(profile?.id, 'seller_orders', pendingOrderIds));
+    }
+
+    loadSellerOrderBadge();
+    const handleBadgeUpdate = () => loadSellerOrderBadge();
+    window.addEventListener(ADMIN_BADGE_EVENT, handleBadgeUpdate);
+
+    return () => {
+      active = false;
+      window.removeEventListener(ADMIN_BADGE_EVENT, handleBadgeUpdate);
+    };
+  }, [isAuthenticated, isAdmin, isApprovedSeller, profile?.id]);
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -469,8 +526,20 @@ export default function Navbar() {
                   <NavLink to={ROUTES.SELLER_PRODUCTS} onClick={() => setMenuOpen(false)}>
                     My Listings
                   </NavLink>
-                  <NavLink to={ROUTES.SELLER_ORDERS} onClick={() => setMenuOpen(false)}>
+                  <NavLink
+                    to={ROUTES.SELLER_ORDERS}
+                    className="nav-link--badged"
+                    onClick={() => setMenuOpen(false)}
+                  >
                     Incoming Orders
+                    {sellerOrderCount > 0 ? (
+                      <span
+                        className="nav-count-badge"
+                        aria-label={`${sellerOrderCount} unviewed`}
+                      >
+                        {sellerOrderCount}
+                      </span>
+                    ) : null}
                   </NavLink>
                 </>
               ) : null}
@@ -524,6 +593,21 @@ export default function Navbar() {
                         aria-label={`${adminBadges.appeals} unviewed`}
                       >
                         {adminBadges.appeals}
+                      </span>
+                    ) : null}
+                  </NavLink>
+                  <NavLink
+                    to={ROUTES.ADMIN_REPORTS}
+                    className="nav-link--badged"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Reports
+                    {adminBadges.reports > 0 ? (
+                      <span
+                        className="nav-count-badge"
+                        aria-label={`${adminBadges.reports} unviewed`}
+                      >
+                        {adminBadges.reports}
                       </span>
                     ) : null}
                   </NavLink>
