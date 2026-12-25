@@ -37,15 +37,15 @@ export function validateEthiopianPhone(value, { required = true } = {}) {
       return 'Phone number must contain only digits.';
     }
     if (!/^0[79]/.test(compact)) {
-      return 'Local Ethiopian phone numbers must start with 09 or 07.';
+      return 'phone numbers must start with 09 or 07.';
     }
     if (compact.length !== 10) {
-      return 'Ethiopian phone numbers starting with 09 or 07 must be exactly 10 digits (e.g. 0911223344).';
+      return 'Phone numbers starting with 09 or 07 must be exactly 10 digits (e.g. 0911223344).';
     }
     return null;
   }
 
-  return 'Enter a valid Ethiopian phone number: 10 digits starting with 09/07, or 12 digits starting with +251.';
+  return 'Enter a valid phone number: 10 digits starting with 09/07, or 12 digits starting with +251.';
 }
 
 /**
