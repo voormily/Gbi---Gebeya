@@ -1,3 +1,17 @@
+/**
+ * Seller & Admin Workflows Test Suite (GGB-27, GGB-66, GGB-69, GGB-84, GGB-85, GGB-87, GGB-99, GGB-104)
+ *
+ * Covers merchant onboarding, store display, product form validation, and admin management screens:
+ * - `validateImageFile`: enforcing JPEG/PNG/WebP MIME types and the 2 MB size cap.
+ * - `SellerApplyPage`: displaying rejection reasons with reapply flow, pending "Under Review" screen,
+ *   onboarding checklist, locked read-only verified Work Email, and inline phone/field validation errors.
+ * - `AdminSellersPage`: approving pending applications, displaying seller activity stats (listings, order links),
+ *   and requiring a reason before suspending/banning an account.
+ * - `AdminDashboardPage`: rendering platform metrics as clickable links to their management views.
+ * - `AdminCategoriesPage`: inline renaming of existing categories.
+ * - `ProductDetailPage`: showing seller bio and store delivery availability.
+ * - `SellerProductFormPage`: displaying inline field-level validation errors on invalid submit.
+ */
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -457,7 +471,7 @@ describe('Seller & Admin workflows (GGB-99)', () => {
     fireEvent.click(submitBtn);
 
     expect(
-      await screen.findByText(/Ethiopian phone numbers starting with 09 or 07 must be exactly 10 digits/i)
+      await screen.findByText(/Phone numbers starting with 09 or 07 must be exactly 10 digits/i)
     ).toBeInTheDocument();
     expect(phoneInput).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText(/Business \/ Store Name must be at least 2 characters/i)).toBeInTheDocument();
@@ -467,7 +481,7 @@ describe('Seller & Admin workflows (GGB-99)', () => {
     fireEvent.change(phoneInput, { target: { value: '0911223344' } });
     expect(phoneInput).toHaveAttribute('aria-invalid', 'false');
     expect(
-      screen.queryByText(/Ethiopian phone numbers starting with 09 or 07 must be exactly 10 digits/i)
+      screen.queryByText(/Phone numbers starting with 09 or 07 must be exactly 10 digits/i)
     ).not.toBeInTheDocument();
   });
 });

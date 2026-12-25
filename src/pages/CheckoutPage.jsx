@@ -1,3 +1,10 @@
+/**
+ * Checkout Page (`/checkout`)
+ *
+ * Validates that the cart is non-empty and determines which fulfillment methods (campus pickup /
+ * seller-arranged delivery) all cart items support. Pre-fills phone and campus location from the
+ * user profile, validates Ethiopian phone format, and submits via the atomic `place_order` RPC.
+ */
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import EmptyState from '../components/common/EmptyState.jsx';

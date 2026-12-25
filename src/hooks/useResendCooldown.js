@@ -1,3 +1,12 @@
+/**
+ * Verification Email Resend Cooldown Hook (`useResendCooldown.js`)
+ *
+ * Persists a per-email resend timer (default 60s) in `sessionStorage` so cooldowns survive
+ * navigation between `RegisterPage`, `LoginPage`, and `VerifyEmailPage`.
+ *
+ * Exports `RESEND_COOLDOWN_SECONDS`, `setResendCooldown(email, seconds)`, and
+ * `useResendCooldown(email)` returning `{ remaining, startCooldown }`.
+ */
 import { useCallback, useEffect, useState } from 'react';
 
 export const RESEND_COOLDOWN_SECONDS = 60;

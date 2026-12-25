@@ -1,3 +1,8 @@
+/**
+ * 404 Not Found Fallback Page (`*`)
+ *
+ * Renders a friendly `<EmptyState />` with a link back to the Home page for unmatched routes.
+ */
 import EmptyState from '../components/common/EmptyState.jsx';
 import { ROUTES } from '../utils/routes.js';
 

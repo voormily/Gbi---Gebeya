@@ -1,4 +1,13 @@
-import { useEffect, useState } from 'react';
+/**
+ * Admin Seller Applications & Activity Page (`/admin/sellers`)
+ *
+ * Manages merchant onboarding reviews and active/suspended seller accounts:
+ * - Tabs synced with `?tab=` query param: Pending (default), Archive (Approved/Rejected/Suspended), and All.
+ * - Shows per-seller activity metrics (listings, orders, revenue) and links to filtered Admin Orders.
+ * - Lets admins open signed URLs for private verification documents (`seller-verification-docs` bucket).
+ * - Supports Approve/Reject (required reason + presets + confirmation) and Suspend/Reactivate account actions.
+ */
+import { useContext, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import EmptyState from '../../components/common/EmptyState.jsx';
@@ -11,8 +20,10 @@ import {
   setUserAccountStatus,
 } from '../../services/sellerService.js';
 import { getVerificationDocumentUrl } from '../../services/storageService.js';
+import { markItemsSeen } from '../../utils/adminBadges.js';
 import { formatPrice } from '../../utils/roles.js';
 import { ROUTES } from '../../utils/routes.js';
+import { AuthContext } from '../auth/authContext.js';
 
 const REJECTION_PRESETS = [
   'Incomplete pickup details',
@@ -39,6 +50,8 @@ function resolveInitialTab(param) {
 }
 
 export default function AdminSellersPage() {
+  const auth = useContext(AuthContext);
+  const adminId = auth?.profile?.id;
   const [searchParams, setSearchParams] = useSearchParams();
   const { viewMode, archiveFilter } = resolveInitialTab(searchParams.get('tab'));
 
@@ -82,7 +95,13 @@ export default function AdminSellersPage() {
       if (appRes.error) {
         setError(appRes.error.message);
       } else {
-        setApplications(appRes.data ?? []);
+        const list = appRes.data ?? [];
+        setApplications(list);
+        markItemsSeen(
+          adminId,
+          'sellers',
+          list.filter((a) => a.approval_status === 'pending').map((a) => a.user_id)
+        );
       }
       if (!activityRes.error && activityRes.data) {
         setActivityBySeller(activityRes.data);
@@ -94,7 +113,7 @@ export default function AdminSellersPage() {
     return () => {
       active = false;
     };
-  }, [reloadTick]);
+  }, [reloadTick, adminId]);
 
   const pendingApplications = applications.filter((app) => app.approval_status === 'pending');
   const archivedApplications = applications.filter(

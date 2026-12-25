@@ -1,3 +1,9 @@
+/**
+ * Contact the Development Team Page (`/contact-dev`)
+ *
+ * Provides bug-report and support contact instructions along with the direct link to the
+ * team's Telegram group channel.
+ */
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../utils/routes.js';
 

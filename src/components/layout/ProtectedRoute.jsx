@@ -1,3 +1,14 @@
+/**
+ * Role & Auth Route Guard (`ProtectedRoute.jsx`)
+ *
+ * Wraps protected routes in `App.jsx` and evaluates access in order:
+ * 1. Shows `<LoadingState />` while the auth session/profile is initializing.
+ * 2. Redirects suspended users to Home (where `MainLayout` displays `<BannedAccountScreen />`).
+ * 3. Redirects unauthenticated visitors to `/login` (preserving `state.from`).
+ * 4. Blocks roles listed in `disallowRoles` (used to keep admins out of buyer/seller flows).
+ * 5. Enforces `allowedRoles` (e.g., admin-only routes).
+ * 6. Enforces `requireApprovedSeller` (used for Seller Studio routes).
+ */
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth.js';
 import { ROUTES } from '../../utils/routes.js';

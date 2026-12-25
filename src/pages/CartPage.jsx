@@ -1,3 +1,10 @@
+/**
+ * Shopping Cart Page (`/cart`)
+ *
+ * Loads the buyer's persisted cart from `cartService`, displays thumbnails, line subtotals,
+ * quantity controls, item removal, and clear-cart actions guarded by `<ConfirmDialog />`.
+ * Dispatches `gbi-cart-updated` after changes so `Navbar` stays in sync, and links to `/checkout`.
+ */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx';

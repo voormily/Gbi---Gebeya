@@ -1,3 +1,13 @@
+/**
+ * Category Display Order, Verified Photos, Icons & Placeholders (`categoryImages.js`)
+ *
+ * Centralizes visual mapping for top-level categories and subcategories:
+ * - `CATEGORY_DISPLAY_ORDER`: canonical sort order for the 5 primary categories.
+ * - `PRIMARY_CATEGORY_IMAGES` / `SUBCATEGORY_IMAGE_BY_SLUG` / `CATEGORY_IMAGE_BY_SLUG`: verified local images.
+ * - `CATEGORY_ICON_BY_SLUG`: Material Symbols icon fallback per category slug.
+ * - `NEUTRAL_CATEGORY_PLACEHOLDER` / `NEUTRAL_PRODUCT_PLACEHOLDER`: inline SVG fallbacks for missing/broken media.
+ * - `sortTopLevelCategories`, `getOwnCategoryImage`, `getCategoryIcon`, `resolveCategoryImage`: helper selectors.
+ */
 export const CATEGORY_DISPLAY_ORDER = [
   'clothing',
   'dorm-essentials',

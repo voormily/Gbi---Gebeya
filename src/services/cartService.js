@@ -1,3 +1,16 @@
+/**
+ * Shopping Cart Service (`cartService.js`)
+ *
+ * Manages persisted cart items in `public.cart_items` for the authenticated buyer.
+ *
+ * Exports:
+ * - `getCart`: fetches cart rows joined with product info and returns `{ items, itemCount, totalAmount }`.
+ * - `addToCart`: verifies product is active and in stock before upserting quantity (checks combined stock).
+ * - `updateCartItemQuantity`: updates quantity (or removes the row if `quantity <= 0`) within available stock.
+ * - `removeFromCart` / `clearCart`: deletes a single product or empties the user's cart.
+ *
+ * Note: Authoritative stock & price enforcement happens again inside the `place_order` RPC at checkout.
+ */
 import { fail, getAuthenticatedUserId, normalizeError, ok, withClient } from './serviceHelpers.js';
 
 function summarizeCart(rows) {

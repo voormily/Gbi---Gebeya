@@ -1,3 +1,12 @@
+/**
+ * Order Cancellation Actor Labels Test Suite
+ *
+ * Verifies that cancelled orders clearly identify who cancelled them across all three role views:
+ * - Buyer `OrdersPage`: displays "Cancelled by Seller", "Cancelled by Buyer", "Cancelled by Admin",
+ *   generic "Cancelled" (when `cancelled_by_role` is null), and "Ready for Pickup".
+ * - Seller `SellerOrdersPage`: renders the "Cancelled by Seller" badge on cancelled orders.
+ * - Admin `AdminOrdersPage`: renders the "Cancelled by Seller" badge and reveals the actor role inside Inspect Details.
+ */
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

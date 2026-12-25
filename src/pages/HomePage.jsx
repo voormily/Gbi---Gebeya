@@ -1,3 +1,10 @@
+/**
+ * Storefront Home Page (`/`)
+ *
+ * Renders the hero banner, top-level category showcase (`topLevelOnly: true`, linking "View All"
+ * to `/categories`), and the newest 8 active product listings via `<ProductCard />`.
+ * Displays a brief toast notification when a buyer adds an item to the cart.
+ */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import EmptyState from '../components/common/EmptyState.jsx';

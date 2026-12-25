@@ -1,5 +1,9 @@
 /**
- * Search and relevance-ranking algorithm for marketplace categories.
+ * Category Search & Relevance Ranking (`search.js`)
+ *
+ * Client-side multi-token search and scoring algorithm for filtering marketplace categories.
+ * Every query token must match somewhere in `name`, `slug`, or `description`; exact and prefix
+ * matches on `name`/`slug` rank highest, falling back to alphabetical ordering on ties.
  */
 
 function normalizeText(value) {

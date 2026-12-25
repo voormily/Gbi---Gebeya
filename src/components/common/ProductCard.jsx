@@ -1,3 +1,14 @@
+/**
+ * Storefront Product Card (`ProductCard.jsx`)
+ *
+ * Displays a listing thumbnail (with neutral SVG fallback), stock badge, category, title link,
+ * seller store name, ETB price, and an Add-to-Cart button.
+ *
+ * Behavior notes:
+ * - Admins never see the Add-to-Cart button.
+ * - Unauthenticated clicks redirect to `/login`.
+ * - Dispatches the `gbi-cart-updated` window event after adding so `Navbar` refreshes its cart count.
+ */
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth.js';

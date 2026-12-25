@@ -1,3 +1,10 @@
+/**
+ * Seller Listings Management Page (`/seller/products`)
+ *
+ * Displays all listings owned by the signed-in approved seller with inline stock quantity updates,
+ * active/inactive status toggling, edit links, and delete confirmation (`<ConfirmDialog />`).
+ * If a product has past orders, deletion is blocked server-side and sellers are advised to deactivate it instead.
+ */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';

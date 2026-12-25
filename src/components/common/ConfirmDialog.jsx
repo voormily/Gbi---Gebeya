@@ -1,3 +1,10 @@
+/**
+ * Reusable Destructive Confirmation Dialog (`ConfirmDialog.jsx`)
+ *
+ * Accessible `alertdialog` modal supporting Escape key and backdrop dismissal when not busy.
+ * Uses danger button styling (`btn-danger`) and defaults to "Delete" / "Deleting...".
+ * Note: For non-destructive actions (like unbanning an account), use a custom primary-styled modal.
+ */
 import { useEffect } from 'react';
 
 export default function ConfirmDialog({

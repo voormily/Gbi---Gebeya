@@ -1,3 +1,13 @@
+/**
+ * Seller Incoming Orders Page (`/seller/orders`)
+ *
+ * Groups incoming `order_items` by order ID and lets approved sellers advance order status
+ * along the state machine (`pending` -> `confirmed` -> `ready` -> `completed`, or `cancelled` from `pending`).
+ *
+ * Important rules:
+ * - Shared multi-seller orders (`sellerCounts[orderId] > 1`) are locked from seller edits; only admins can update them.
+ * - Cancelling an order requires a short reason (preset chips or custom text) saved via `update_order_status`.
+ */
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import EmptyState from '../../components/common/EmptyState.jsx';

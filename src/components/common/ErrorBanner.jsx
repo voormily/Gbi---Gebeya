@@ -1,3 +1,9 @@
+/**
+ * Dismissible Error Alert Banner (`ErrorBanner.jsx`)
+ *
+ * Renders an accessible `role="alert"` error box when `message` is non-empty,
+ * with an optional "Dismiss" button wired to `onDismiss`.
+ */
 export default function ErrorBanner({ message, onDismiss }) {
   if (!message) return null;
 

@@ -1,3 +1,12 @@
+/**
+ * Admin Category Management Page (`/admin/categories`)
+ *
+ * Provides full CRUD for marketplace categories (`public.categories`):
+ * - Create new categories with optional cover image upload (`category-images` bucket).
+ * - Search and rank categories live via `searchCategories`.
+ * - Inline editing (name, slug, description, cover image) and active/inactive toggling.
+ * - Delete action guarded by `<ConfirmDialog />`.
+ */
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';

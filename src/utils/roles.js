@@ -1,3 +1,12 @@
+/**
+ * Role, Status, Order Lifecycle & Formatting Helpers (`roles.js`)
+ *
+ * Single source of truth for domain constants and UI formatting helpers shared across the app:
+ * - Enums: `ROLES`, `SELLER_STATUS`, `ORDER_STATUS`, `FULFILLMENT_METHODS`.
+ * - Order state machine: `ORDER_STATUS_TRANSITIONS`, `getAllowedNextOrderStatuses`, `canTransitionOrderStatus`.
+ * - Formatting: `formatOrderStatusLabel` (supports fulfillment method and cancellation actor),
+ *   `formatPrice` (ETB currency), `formatFulfillmentLabel`, and `getUserInitials`.
+ */
 export const ROLES = {
   BUYER: 'buyer',
   SELLER: 'seller',

@@ -1,3 +1,13 @@
+/**
+ * Admin Registered Accounts Directory (`/admin/users`)
+ *
+ * Privacy-minimized user directory backed by `admin_list_registered_accounts` (name, email, avatar,
+ * role, and status only — omits phones, addresses, and private metadata).
+ *
+ * Moderation actions:
+ * - Active non-admin accounts: two-step "Ban account" modal (confirmation -> required reason + presets).
+ * - Banned accounts: "Unban account" button with confirmation modal calling `setUserAccountStatus(..., 'active')`.
+ */
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import EmptyState from '../../components/common/EmptyState.jsx';
@@ -27,6 +37,7 @@ export default function AdminUsersPage() {
   const [banModal, setBanModal] = useState(null);
   const [banReason, setBanReason] = useState('');
   const [banReasonError, setBanReasonError] = useState('');
+  const [unbanAccount, setUnbanAccount] = useState(null);
   const [busyId, setBusyId] = useState(null);
 
   useEffect(() => {
@@ -51,19 +62,20 @@ export default function AdminUsersPage() {
   }, [reloadTick]);
 
   useEffect(() => {
-    if (!banModal) return undefined;
+    if (!banModal && !unbanAccount) return undefined;
 
     function handleKeyDown(event) {
       if (event.key === 'Escape' && !busyId) {
         setBanModal(null);
         setBanReason('');
         setBanReasonError('');
+        setUnbanAccount(null);
       }
     }
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [banModal, busyId]);
+  }, [banModal, unbanAccount, busyId]);
 
   const visibleAccounts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -124,6 +136,43 @@ export default function AdminUsersPage() {
     setBanReasonError('');
     setStatusMessage(
       `Account for "${target.full_name || target.email || 'user'}" has been banned.`
+    );
+    setReloadTick((t) => t + 1);
+  }
+
+  function openUnbanModal(account) {
+    setError('');
+    setStatusMessage('');
+    setUnbanAccount(account);
+  }
+
+  function closeUnbanModal() {
+    if (busyId) return;
+    setUnbanAccount(null);
+  }
+
+  async function handleConfirmUnban() {
+    if (!unbanAccount) return;
+    const target = unbanAccount;
+    setBusyId(target.id);
+    setError('');
+    setStatusMessage('');
+
+    const { error: actionError } = await setUserAccountStatus({
+      userId: target.id,
+      status: 'active',
+    });
+    setBusyId(null);
+
+    if (actionError) {
+      setUnbanAccount(null);
+      setError(actionError.message);
+      return;
+    }
+
+    setUnbanAccount(null);
+    setStatusMessage(
+      `Account for "${target.full_name || target.email || 'user'}" has been unbanned.`
     );
     setReloadTick((t) => t + 1);
   }
@@ -218,7 +267,17 @@ export default function AdminUsersPage() {
 
                   <div className="account-card__actions">
                     {isBanned ? (
-                      <span className="status-pill status-pill--rejected">Banned</span>
+                      <>
+                        <span className="status-pill status-pill--rejected">Banned</span>
+                        <button
+                          type="button"
+                          className="account-card__unban-btn"
+                          disabled={busyId === account.id}
+                          onClick={() => openUnbanModal(account)}
+                        >
+                          Unban account
+                        </button>
+                      </>
                     ) : (
                       <>
                         <span className="status-pill status-pill--active">Active</span>
@@ -374,6 +433,64 @@ export default function AdminUsersPage() {
               </div>
             </form>
           )}
+        </div>
+      ) : null}
+      {unbanAccount ? (
+        <div
+          className="confirm-backdrop"
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              closeUnbanModal();
+            }
+          }}
+        >
+          <div
+            className="confirm-dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="unban-account-confirm-title"
+            aria-describedby="unban-account-confirm-desc"
+          >
+            <div className="confirm-dialog__header">
+              <span
+                className="confirm-dialog__icon"
+                aria-hidden="true"
+                style={{ background: '#e6f4ec', color: '#173F32' }}
+              >
+                <span className="material-symbols-rounded">verified_user</span>
+              </span>
+              <div>
+                <h2 id="unban-account-confirm-title" className="confirm-dialog__title">
+                  Are you sure, unban this account?
+                </h2>
+                <p id="unban-account-confirm-desc" className="confirm-dialog__message">
+                  <strong>{unbanAccount.full_name || 'Unnamed User'}</strong>
+                  {unbanAccount.email ? ` (${unbanAccount.email})` : ''} will be reactivated and
+                  able to sign in again immediately.
+                </p>
+              </div>
+            </div>
+
+            <div className="confirm-dialog__actions">
+              <button
+                type="button"
+                className="btn btn-sm btn-outline"
+                disabled={Boolean(busyId)}
+                onClick={closeUnbanModal}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                disabled={Boolean(busyId)}
+                onClick={handleConfirmUnban}
+              >
+                {busyId === unbanAccount.id ? 'Unbanning...' : 'Unban'}
+              </button>
+            </div>
+          </div>
         </div>
       ) : null}
     </>

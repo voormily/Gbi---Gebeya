@@ -1,3 +1,15 @@
+/**
+ * Admin Order Oversight Test Suite (GGB-71)
+ *
+ * Verifies the administrator order-management view (`/admin/orders`) and its access controls:
+ * - `listAllOrders` rejects invalid order status filters before making a backend query.
+ * - `AdminOrdersPage` displays all orders with buyer and seller info, filters by status tabs (Pending/Completed),
+ *   expands full order details (ID, notes, line items, seller email), filters via search query, and lets admins
+ *   cancel stuck pending orders (only pending orders expose the cancel action) through a confirmation dialog.
+ * - `ProtectedRoute` blocks non-admin users (e.g., buyers) from accessing `/admin/orders`.
+ *
+ * `orderService` list/update functions are mocked with representative multi-status sample orders.
+ */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

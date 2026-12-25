@@ -1,3 +1,10 @@
+/**
+ * Email OTP Verification Page (`/verify-email`)
+ *
+ * Verifies newly registered email addresses via numeric OTP code (`verifyEmailOtp`),
+ * refreshes the user profile on success, and navigates home. Also provides a cooldown-protected
+ * "Resend verification code" button backed by `useResendCooldown` (and optional Turnstile token).
+ */
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import ErrorBanner from '../components/common/ErrorBanner.jsx';

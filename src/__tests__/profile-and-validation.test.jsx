@@ -1,3 +1,15 @@
+/**
+ * Profile Avatar, Password Validation & Error Masking Test Suite (GGB-23, GGB-28, GGB-48)
+ *
+ * Covers account profile helpers, password/query validation, and safe error handling:
+ * - `getUserInitials` & `extractStoragePathFromUrl`: deriving fallback initials and parsing avatar storage paths.
+ * - `ProfilePage`: rendering initials fallback, toggling password visibility, and rejecting invalid avatar file types.
+ * - `ProfilePage`: confirming and removing an existing profile photo (updating profile + deleting from storage).
+ * - `changePassword`: rejecting missing current password and matching old/new password before calling Supabase.
+ * - `listPublicProducts`: rejecting non-numeric min/max prices and invalid pagination limits.
+ * - `normalizeError`: masking internal Supabase, bucket, SQL, migration, and RLS error details while preserving safe messages.
+ * - `ProfilePage`: rolling back/deleting an uploaded avatar when saving the profile image URL fails.
+ */
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

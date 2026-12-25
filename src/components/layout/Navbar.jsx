@@ -1,8 +1,20 @@
+/**
+ * Global Navigation Bar & Live Product Search (`Navbar.jsx`)
+ *
+ * Renders the top announcement bar, brand logo, debounced live product search autocomplete
+ * (available/in-stock items with keyboard navigation), role-aware header actions (profile avatar,
+ * Orders, Cart badge synced via `gbi-cart-updated`, Admin shortcut, Sign Out), mobile drawer toggle,
+ * and secondary primary navigation showing Buyer, Seller Studio, or Admin links based on role.
+ */
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth.js';
+import { listBanAppeals } from '../../services/appealService.js';
 import { getCart } from '../../services/cartService.js';
+import { listAllOrders } from '../../services/orderService.js';
 import { listPublicProducts } from '../../services/productService.js';
+import { listSellerApplications } from '../../services/sellerService.js';
+import { ADMIN_BADGE_EVENT, countUnseenItems } from '../../utils/adminBadges.js';
 import { NEUTRAL_PRODUCT_PLACEHOLDER } from '../../utils/categoryImages.js';
 import { formatPrice, getUserInitials } from '../../utils/roles.js';
 import { productDetailPath, ROUTES } from '../../utils/routes.js';
@@ -11,6 +23,12 @@ export default function Navbar() {
   const { isAuthenticated, isAdmin, isApprovedSeller, profile, signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [cartCount, setCartCount] = useState(0);
+  const [adminBadges, setAdminBadges] = useState({
+    sellers: 0,
+    orders: 0,
+    appeals: 0,
+    total: 0,
+  });
   const [searchParams] = useSearchParams();
   const urlSearch = searchParams.get('search') || '';
   const [searchDraft, setSearchDraft] = useState(null);
@@ -45,6 +63,60 @@ export default function Navbar() {
       window.removeEventListener('gbi-cart-updated', handleUpdate);
     };
   }, [isAuthenticated, isAdmin]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadAdminBadges() {
+      if (!isAuthenticated || !isAdmin) {
+        if (active) setAdminBadges({ sellers: 0, orders: 0, appeals: 0, total: 0 });
+        return;
+      }
+
+      const [sellersRes, ordersRes, appealsRes] = await Promise.all([
+        listSellerApplications({ status: 'pending' }),
+        listAllOrders({ status: 'pending' }),
+        listBanAppeals(),
+      ]);
+      if (!active) return;
+
+      const adminId = profile?.id;
+      const sellers = sellersRes.error
+        ? 0
+        : countUnseenItems(
+            adminId,
+            'sellers',
+            (sellersRes.data ?? []).map((app) => app.user_id)
+          );
+      const orders = ordersRes.error
+        ? 0
+        : countUnseenItems(
+            adminId,
+            'orders',
+            (ordersRes.data ?? []).map((order) => order.id)
+          );
+      const appeals = appealsRes.error
+        ? 0
+        : countUnseenItems(
+            adminId,
+            'appeals',
+            (appealsRes.data ?? [])
+              .filter((appeal) => appeal.status === 'received')
+              .map((appeal) => appeal.id)
+          );
+
+      setAdminBadges({ sellers, orders, appeals, total: sellers + orders + appeals });
+    }
+
+    loadAdminBadges();
+    const handleBadgeUpdate = () => loadAdminBadges();
+    window.addEventListener(ADMIN_BADGE_EVENT, handleBadgeUpdate);
+
+    return () => {
+      active = false;
+      window.removeEventListener(ADMIN_BADGE_EVENT, handleBadgeUpdate);
+    };
+  }, [isAuthenticated, isAdmin, profile?.id]);
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -302,11 +374,19 @@ export default function Navbar() {
                     to={ROUTES.ADMIN}
                     className="header-action"
                     onClick={() => setMenuOpen(false)}
+                    aria-label={
+                      adminBadges.total > 0
+                        ? `Admin (${adminBadges.total} unviewed)`
+                        : 'Admin'
+                    }
                   >
                     <span className="material-symbols-rounded" aria-hidden="true">
                       admin_panel_settings
                     </span>
                     <span className="action-label">Admin</span>
+                    {adminBadges.total > 0 ? (
+                      <span className="cart-count">{adminBadges.total}</span>
+                    ) : null}
                   </Link>
                 )}
 
@@ -399,17 +479,53 @@ export default function Navbar() {
                   <NavLink to={ROUTES.ADMIN} end onClick={() => setMenuOpen(false)}>
                     Admin Dashboard
                   </NavLink>
-                  <NavLink to={ROUTES.ADMIN_SELLERS} onClick={() => setMenuOpen(false)}>
+                  <NavLink
+                    to={ROUTES.ADMIN_SELLERS}
+                    className="nav-link--badged"
+                    onClick={() => setMenuOpen(false)}
+                  >
                     Seller Approvals
+                    {adminBadges.sellers > 0 ? (
+                      <span
+                        className="nav-count-badge"
+                        aria-label={`${adminBadges.sellers} unviewed`}
+                      >
+                        {adminBadges.sellers}
+                      </span>
+                    ) : null}
                   </NavLink>
                   <NavLink to={ROUTES.ADMIN_CATEGORIES} onClick={() => setMenuOpen(false)}>
                     Categories
                   </NavLink>
-                  <NavLink to={ROUTES.ADMIN_ORDERS} onClick={() => setMenuOpen(false)}>
+                  <NavLink
+                    to={ROUTES.ADMIN_ORDERS}
+                    className="nav-link--badged"
+                    onClick={() => setMenuOpen(false)}
+                  >
                     Order Oversight
+                    {adminBadges.orders > 0 ? (
+                      <span
+                        className="nav-count-badge"
+                        aria-label={`${adminBadges.orders} unviewed`}
+                      >
+                        {adminBadges.orders}
+                      </span>
+                    ) : null}
                   </NavLink>
-                  <NavLink to={ROUTES.ADMIN_APPEALS} onClick={() => setMenuOpen(false)}>
+                  <NavLink
+                    to={ROUTES.ADMIN_APPEALS}
+                    className="nav-link--badged"
+                    onClick={() => setMenuOpen(false)}
+                  >
                     Appeals
+                    {adminBadges.appeals > 0 ? (
+                      <span
+                        className="nav-count-badge"
+                        aria-label={`${adminBadges.appeals} unviewed`}
+                      >
+                        {adminBadges.appeals}
+                      </span>
+                    ) : null}
                   </NavLink>
                   <NavLink to={ROUTES.ADMIN_USERS} onClick={() => setMenuOpen(false)}>
                     Accounts

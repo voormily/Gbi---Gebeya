@@ -1,3 +1,17 @@
+/**
+ * Ban Appeals & Admin Account Directory Service (`appealService.js`)
+ *
+ * Handles the one-time ban appeal workflow and the privacy-minimized registered accounts directory.
+ * Depends on Supabase migration `017_features_batch.sql` (`ban_appeals` table + RPCs).
+ *
+ * Exports:
+ * - `APPEAL_STATUS` & `formatAppealStatusLabel`: status enum and human-readable labels.
+ * - `getMyBanAppeal` / `submitBanAppeal`: banned user reads or submits their single allowed appeal.
+ * - `listBanAppeals` / `reviewBanAppeal`: admin lists appeals (enriched with profile info) and updates status
+ *   (`approved` automatically reactivates the account on the server).
+ * - `listRegisteredAccounts`: admin calls `admin_list_registered_accounts` RPC (falls back to minimal
+ *   `profiles` columns if migration 017 is not yet applied).
+ */
 import { fail, getAuthenticatedUserId, normalizeError, ok, withClient } from './serviceHelpers.js';
 
 export const APPEAL_STATUS = {

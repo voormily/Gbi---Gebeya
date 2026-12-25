@@ -1,3 +1,19 @@
+/**
+ * Orders Service (`orderService.js`)
+ *
+ * Covers checkout, buyer order history, seller fulfillment, and admin order oversight.
+ * State transitions are validated client-side with `canTransitionOrderStatus` and enforced
+ * server-side inside PostgreSQL RPCs (`place_order`, `cancel_pending_order`, `update_order_status`).
+ *
+ * Exports:
+ * - `createOrderFromCart`: calls `place_order` RPC after validating fulfillment method, location, and phone.
+ * - `listBuyerOrders` / `getBuyerOrderById` / `cancelPendingOrder`: buyer order views and cancellation.
+ * - `listAllOrders`: admin query enriched with buyer profiles and seller store info from `seller_public`.
+ * - `listSellerOrderItems` & `getSellerOrderSellerCounts`: seller incoming items and shared multi-seller counts
+ *   (gracefully returns `{}` if migration 015 isn't applied yet).
+ * - `updateOrderStatus`: updates order state with optional `cancellationReason` (falls back gracefully if
+ *   migration 017 hasn't been applied yet).
+ */
 import { canTransitionOrderStatus, ORDER_STATUS } from '../utils/roles.js';
 import { normalizeEthiopianPhone, validateEthiopianPhone } from '../utils/validation.js';
 import { fail, getAuthenticatedUserId, normalizeError, ok, withClient } from './serviceHelpers.js';

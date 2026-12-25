@@ -1,3 +1,11 @@
+/**
+ * Banned / Suspended Account Screen (`BannedAccountScreen.jsx`)
+ *
+ * Shown automatically by `MainLayout` whenever `profile.account_status === 'suspended'`.
+ * Displays the recorded suspension reason and timestamp, lets the user view or submit their
+ * single allowed ban appeal (via `appealService`), shows any admin note/status updates,
+ * and provides a Logout button.
+ */
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../features/auth/useAuth.js';
 import {

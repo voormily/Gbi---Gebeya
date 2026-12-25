@@ -1,3 +1,14 @@
+/**
+ * Authentication State Provider (`AuthProvider.jsx`)
+ *
+ * Restores the current Supabase session on mount, subscribes to auth state changes,
+ * fetches the matching `public.profiles` row, and exposes derived role flags via `AuthContext`:
+ * - `isAuthenticated`: both `user` and `profile` are loaded.
+ * - `isSuspended`: `profile.account_status === 'suspended'` (triggers `<BannedAccountScreen />`).
+ * - `isAdmin`: active admin account.
+ * - `isApprovedSeller`: active non-admin account with `seller_status === 'approved'`.
+ * - Actions: `signUp`, `signIn`, `signOut`, and `refreshProfile`.
+ */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AuthContext } from './authContext.js';
 import {

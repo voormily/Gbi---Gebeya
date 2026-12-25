@@ -1,3 +1,16 @@
+/**
+ * Shared Service Layer Helpers (`serviceHelpers.js`)
+ *
+ * Standardizes return shapes, error masking, and auth/validation helpers across all `src/services/*` modules.
+ *
+ * Exports:
+ * - `ok(data)` / `fail(message, code)`: uniform `{ data, error }` result builders.
+ * - `normalizeError(error, fallback)`: hides internal Supabase/SQL/RLS/PostgREST error messages from end users
+ *   (logs the raw error in dev mode under `[service error masked]`) while passing safe business messages through.
+ * - `withClient(handler)`: guards calls behind `requireSupabase()` and catches unexpected exceptions.
+ * - `getAuthenticatedUserId(client)`: resolves the current signed-in user ID.
+ * - `isValidEmail`, `validatePasswordStrength`, `toSlug`: lightweight shared format helpers.
+ */
 import { requireSupabase } from './supabaseClient.js';
 
 const INTERNAL_ERROR_PATTERN =

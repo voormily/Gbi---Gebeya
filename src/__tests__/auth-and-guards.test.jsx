@@ -1,3 +1,15 @@
+/**
+ * Route Guards & Role Isolation Test Suite (GGB-34)
+ *
+ * Ensures authentication and role-based access restrictions behave consistently across routes and UI:
+ * - Redirects signed-out users from protected routes to `/login`.
+ * - Blocks non-admin buyers from admin-only routes (`allowedRoles={[ROLES.ADMIN]}`).
+ * - Blocks pending (unapproved) sellers from seller-only routes (`requireApprovedSeller`).
+ * - Allows approved sellers to access seller studio routes.
+ * - Blocks admin accounts from buyer/seller routes (`disallowRoles={[ROLES.ADMIN]}`) and links back to `/admin`.
+ * - Hides buyer and seller actions (Cart, Orders, Sell link, Add to Cart, Order History, Seller Status)
+ *   from administrator accounts across `Navbar`, `ProductCard`, and `ProfilePage`.
+ */
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

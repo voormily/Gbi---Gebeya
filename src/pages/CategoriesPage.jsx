@@ -1,3 +1,10 @@
+/**
+ * Categories Directory Page (`/categories`)
+ *
+ * Displays all top-level categories as collapsed accordions (canonical order via `sortTopLevelCategories`)
+ * with live multi-token search (`searchCategories`). Expanding a parent reveals its subcategories with
+ * verified images (`getOwnCategoryImage`/`resolveCategoryImage`) or Material Symbols icon fallbacks.
+ */
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import EmptyState from '../components/common/EmptyState.jsx';
