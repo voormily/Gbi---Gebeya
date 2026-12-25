@@ -1,19 +1,18 @@
 /**
  * Admin Order Oversight Page (`/admin/orders`)
  *
- * Gives administrators visibility across all marketplace orders:
+ * Gives administrators read-only visibility across all marketplace orders:
  * - Status filter tabs (All, Pending, Confirmed, Ready/Out for Delivery, Completed, Cancelled) with counts.
  * - Text search (supports `?search=` query param from Seller Activity links).
  * - Expandable order details showing buyer/seller info, fulfillment notes, and cancellation actor metadata.
- * - Lets admins cancel stuck `pending` orders via `<ConfirmDialog />` (restoring product stock atomically).
+ * - Order cancellation is intentionally restricted to buyers and sellers (enforced in migration 019).
  */
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import EmptyState from '../../components/common/EmptyState.jsx';
 import ErrorBanner from '../../components/common/ErrorBanner.jsx';
 import LoadingState from '../../components/common/LoadingState.jsx';
-import { listAllOrders, updateOrderStatus } from '../../services/orderService.js';
+import { listAllOrders } from '../../services/orderService.js';
 import { ADMIN_BADGE_EVENT, countUnseenItems, markItemsSeen } from '../../utils/adminBadges.js';
 import {
   formatFulfillmentLabel,
@@ -42,12 +41,8 @@ export default function AdminOrdersPage() {
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get('search') || '');
   const [expandedIds, setExpandedIds] = useState(() => new Set());
   const [loading, setLoading] = useState(true);
-  const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState('');
-  const [statusMessage, setStatusMessage] = useState('');
-  const [reloadTick, setReloadTick] = useState(0);
   const [badgeTick, setBadgeTick] = useState(0);
-  const [pendingCancel, setPendingCancel] = useState(null);
 
   useEffect(() => {
     const handleBadgeUpdate = () => setBadgeTick((t) => t + 1);
@@ -74,7 +69,7 @@ export default function AdminOrdersPage() {
     return () => {
       active = false;
     };
-  }, [reloadTick]);
+  }, []);
 
   const pendingOrderIds = useMemo(
     () => orders.filter((o) => o.status === ORDER_STATUS.PENDING).map((o) => o.id),
@@ -136,32 +131,6 @@ export default function AdminOrdersPage() {
     });
   }
 
-  async function handleConfirmCancel() {
-    if (!pendingCancel) return;
-    const order = pendingCancel;
-    setBusyId(order.id);
-    setError('');
-    setStatusMessage('');
-
-    const { error: cancelError } = await updateOrderStatus(
-      order.id,
-      ORDER_STATUS.CANCELLED,
-      order.status
-    );
-    setBusyId(null);
-    setPendingCancel(null);
-
-    if (cancelError) {
-      setError(cancelError.message);
-      return;
-    }
-
-    setStatusMessage(
-      `Order #${order.id.slice(0, 8)} cancelled and reserved product stock restored.`
-    );
-    setReloadTick((t) => t + 1);
-  }
-
   return (
     <>
       <section className="page-header">
@@ -173,8 +142,7 @@ export default function AdminOrdersPage() {
           </nav>
           <h1>Marketplace Orders</h1>
           <p>
-            Review orders across buyers and sellers, inspect full fulfillment details, and cancel
-            stuck pending orders when needed.
+            Review orders across buyers and sellers and inspect full fulfillment details.
           </p>
         </div>
       </section>
@@ -225,11 +193,6 @@ export default function AdminOrdersPage() {
         </div>
 
         <ErrorBanner message={error} onDismiss={() => setError('')} />
-        {statusMessage ? (
-          <div className="form-status success" role="status">
-            {statusMessage}
-          </div>
-        ) : null}
 
         {loading ? (
           <LoadingState message="Loading marketplace orders..." />
@@ -384,17 +347,6 @@ export default function AdminOrdersPage() {
                       >
                         {isExpanded ? 'Hide Details' : 'Inspect Details'}
                       </button>
-
-                      {order.status === ORDER_STATUS.PENDING ? (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-danger-outline"
-                          disabled={busyId === order.id}
-                          onClick={() => setPendingCancel(order)}
-                        >
-                          {busyId === order.id ? 'Cancelling...' : 'Cancel Pending Order'}
-                        </button>
-                      ) : null}
                     </div>
                   </div>
                 </article>
@@ -403,20 +355,6 @@ export default function AdminOrdersPage() {
           </div>
         )}
       </section>
-
-      <ConfirmDialog
-        open={Boolean(pendingCancel)}
-        title="Cancel stuck pending order?"
-        message={
-          pendingCancel
-            ? `Are you sure you want to cancel order #${pendingCancel.id.slice(0, 8)} (${formatPrice(pendingCancel.total_amount)})? Reserved product stock will be restored atomically.`
-            : ''
-        }
-        confirmLabel="Cancel Order"
-        busy={Boolean(pendingCancel && busyId === pendingCancel.id)}
-        onConfirm={handleConfirmCancel}
-        onCancel={() => setPendingCancel(null)}
-      />
     </>
   );
 }

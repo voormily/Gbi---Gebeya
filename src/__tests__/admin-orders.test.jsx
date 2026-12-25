@@ -10,7 +10,7 @@
  *
  * `orderService` list/update functions are mocked with representative multi-status sample orders.
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ProtectedRoute from '../components/layout/ProtectedRoute.jsx';
@@ -119,7 +119,7 @@ describe('Admin Order Oversight (GGB-71)', () => {
     expect(result.error?.message).toMatch(/invalid order status filter/i);
   });
 
-  it('filters orders by status, inspects full details, and cancels a stuck pending order', async () => {
+  it('filters orders by status, inspects full details, and does not allow admins to cancel pending orders', async () => {
     render(
       <MemoryRouter>
         <AdminOrdersPage />
@@ -132,18 +132,18 @@ describe('Admin Order Oversight (GGB-71)', () => {
     expect(screen.getByText(/Ethio Campus Books/i)).toBeInTheDocument();
     expect(screen.getByText(/Yonas Bekele/i)).toBeInTheDocument();
 
-    // Only the pending order should expose a cancel action
-    expect(screen.getAllByRole('button', { name: /Cancel Pending Order/i })).toHaveLength(1);
+    // Admins have read-only oversight and cannot cancel pending orders
+    expect(screen.queryByRole('button', { name: /Cancel Pending Order/i })).not.toBeInTheDocument();
 
     // Filter to Completed
     fireEvent.click(screen.getByRole('tab', { name: /Completed \(1\)/i }));
     expect(screen.queryByText(/Order #11111111/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Order #22222222/i)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Cancel Pending Order/i })).not.toBeInTheDocument();
 
     // Filter back to Pending and inspect details
     fireEvent.click(screen.getByRole('tab', { name: /Pending \(1\)/i }));
     expect(screen.getByText(/Order #11111111/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Cancel Pending Order/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Inspect Details/i }));
     expect(screen.getByText('11111111-1111-4111-8111-111111111111')).toBeInTheDocument();
@@ -155,23 +155,7 @@ describe('Admin Order Oversight (GGB-71)', () => {
     const searchInput = screen.getByLabelText(/Search marketplace orders/i);
     fireEvent.change(searchInput, { target: { value: 'nonexistent-xyz' } });
     expect(screen.getByText(/No orders match the current filter/i)).toBeInTheDocument();
-    fireEvent.change(searchInput, { target: { value: '' } });
-
-    // Cancel stuck pending order via confirmation dialog
-    fireEvent.click(screen.getByRole('button', { name: /Cancel Pending Order/i }));
-    expect(screen.getByText(/Cancel stuck pending order\?/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /^Cancel Order$/i }));
-
-    await waitFor(() => {
-      expect(updateOrderStatusMock).toHaveBeenCalledWith(
-        '11111111-1111-4111-8111-111111111111',
-        'cancelled',
-        'pending'
-      );
-    });
-    expect(
-      await screen.findByText(/Order #11111111 cancelled and reserved product stock restored\./i)
-    ).toBeInTheDocument();
+    expect(updateOrderStatusMock).not.toHaveBeenCalled();
   });
 
   it('blocks non-admin users from accessing /admin/orders', () => {
