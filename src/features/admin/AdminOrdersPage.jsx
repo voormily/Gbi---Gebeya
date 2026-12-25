@@ -14,7 +14,7 @@ import EmptyState from '../../components/common/EmptyState.jsx';
 import ErrorBanner from '../../components/common/ErrorBanner.jsx';
 import LoadingState from '../../components/common/LoadingState.jsx';
 import { listAllOrders, updateOrderStatus } from '../../services/orderService.js';
-import { markItemsSeen } from '../../utils/adminBadges.js';
+import { ADMIN_BADGE_EVENT, countUnseenItems, markItemsSeen } from '../../utils/adminBadges.js';
 import {
   formatFulfillmentLabel,
   formatOrderStatusLabel,
@@ -46,7 +46,14 @@ export default function AdminOrdersPage() {
   const [error, setError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
+  const [badgeTick, setBadgeTick] = useState(0);
   const [pendingCancel, setPendingCancel] = useState(null);
+
+  useEffect(() => {
+    const handleBadgeUpdate = () => setBadgeTick((t) => t + 1);
+    window.addEventListener(ADMIN_BADGE_EVENT, handleBadgeUpdate);
+    return () => window.removeEventListener(ADMIN_BADGE_EVENT, handleBadgeUpdate);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -58,13 +65,7 @@ export default function AdminOrdersPage() {
       if (fetchError) {
         setError(fetchError.message);
       } else {
-        const list = data ?? [];
-        setOrders(list);
-        markItemsSeen(
-          adminId,
-          'orders',
-          list.filter((o) => o.status === ORDER_STATUS.PENDING).map((o) => o.id)
-        );
+        setOrders(data ?? []);
       }
       setLoading(false);
     }
@@ -73,7 +74,21 @@ export default function AdminOrdersPage() {
     return () => {
       active = false;
     };
-  }, [reloadTick, adminId]);
+  }, [reloadTick]);
+
+  const pendingOrderIds = useMemo(
+    () => orders.filter((o) => o.status === ORDER_STATUS.PENDING).map((o) => o.id),
+    [orders]
+  );
+
+  useEffect(() => {
+    if (statusFilter === ORDER_STATUS.PENDING && pendingOrderIds.length > 0) {
+      markItemsSeen(adminId, 'orders', pendingOrderIds);
+    }
+  }, [statusFilter, pendingOrderIds, adminId]);
+
+  void badgeTick;
+  const unseenPendingCount = countUnseenItems(adminId, 'orders', pendingOrderIds);
 
   const countsByStatus = useMemo(() => {
     const counts = { all: orders.length };
@@ -176,18 +191,26 @@ export default function AdminOrdersPage() {
           }}
         >
           <div className="filter-pills" role="tablist" aria-label="Filter orders by status">
-            {STATUS_TABS.map((tab) => (
-              <button
-                key={tab.value}
-                type="button"
-                role="tab"
-                aria-selected={statusFilter === tab.value}
-                className={`filter-pill ${statusFilter === tab.value ? 'active' : ''}`}
-                onClick={() => setStatusFilter(tab.value)}
-              >
-                {tab.label} ({countsByStatus[tab.value] || 0})
-              </button>
-            ))}
+            {STATUS_TABS.map((tab) => {
+              const showBadge = tab.value === ORDER_STATUS.PENDING && unseenPendingCount > 0;
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={statusFilter === tab.value}
+                  className={`filter-pill ${statusFilter === tab.value ? 'active' : ''} ${showBadge ? 'btn--badged' : ''}`}
+                  onClick={() => setStatusFilter(tab.value)}
+                >
+                  {tab.label} ({countsByStatus[tab.value] || 0})
+                  {showBadge ? (
+                    <span className="btn-count-badge" aria-label={`${unseenPendingCount} unviewed`}>
+                      {unseenPendingCount}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
 
           <input
