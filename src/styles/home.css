@@ -1,3 +1,10 @@
+/*
+ * Storefront Home Page Stylesheet (`home.css`)
+ *
+ * Styles sections specific to `HomePage.jsx`, including the hero banner, primary category
+ * cards grid, newest arrivals showcase, and responsive home breakpoints.
+ */
+
 /* Hero section */
 .hero {
   padding-block: 35px 15px;

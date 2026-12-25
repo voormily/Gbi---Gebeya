@@ -1,3 +1,9 @@
+/**
+ * Global Site Footer (`Footer.jsx`)
+ *
+ * Shows brand info, marketplace links, role-aware account/admin navigation (admin links when
+ * `isAdmin`, otherwise buyer & seller links), and legal/support links (Privacy Policy, User Agreement, Contact Dev).
+ */
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth.js';
 import { ROUTES } from '../../utils/routes.js';

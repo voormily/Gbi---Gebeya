@@ -1,3 +1,12 @@
+/**
+ * Shared Application Shell Layout (`MainLayout.jsx`)
+ *
+ * Wraps every route rendered inside `App.jsx` with the skip-to-content accessibility link,
+ * persistent `Navbar`, `<Outlet />` main region, and `Footer`.
+ *
+ * Important: If the signed-in user's account is suspended (`isSuspended === true`), this layout
+ * short-circuits and renders `<BannedAccountScreen />` so banned accounts cannot browse or act anywhere.
+ */
 import { Outlet } from 'react-router-dom';
 import BannedAccountScreen from '../components/auth/BannedAccountScreen.jsx';
 import Footer from '../components/layout/Footer.jsx';

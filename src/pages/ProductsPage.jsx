@@ -1,3 +1,11 @@
+/**
+ * Marketplace Catalog Page (`/products`)
+ *
+ * Filterable, sortable, paginated product browser (`PAGE_SIZE = 24` with "Load More Products").
+ * Syncs `category`, `search`, and `sort` with URL query params, shows subcategory chips when a
+ * parent category is selected (querying across parent + child IDs), and supports min/max price
+ * and in-stock-only filters.
+ */
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import EmptyState from '../components/common/EmptyState.jsx';

@@ -1,3 +1,9 @@
+/**
+ * Privacy Policy Page (`/privacy-policy`)
+ *
+ * Static informational page documenting what user data GBI Gebeya collects, how it is used,
+ * and privacy protections for campus buyers and sellers.
+ */
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../utils/routes.js';
 

@@ -1,3 +1,17 @@
+/**
+ * Seller Applications & Admin Moderation Service (`sellerService.js`)
+ *
+ * Connects merchant onboarding (`/sell`) and admin seller/account management screens to Supabase RPCs.
+ *
+ * Exports:
+ * - `submitSellerApplication`: calls `apply_for_seller` RPC (9-arg extended form from migrations 013/015,
+ *   with a `PGRST202` fallback to the legacy 4-arg signature).
+ * - `getMySellerApplication` / `updateSellerStoreProfile`: applicant status and approved seller store edits.
+ * - `listSellerApplications`: admin list joined with applicant profiles (falls back if migration 014 columns are missing).
+ * - `getSellerActivitySummary`: calls `get_seller_activity_summary` RPC (with RLS fallback aggregation).
+ * - `setUserAccountStatus`: calls `admin_set_account_status` RPC to ban (`reason` required) or unban/reactivate accounts.
+ * - `reviewSellerApplication` & `getAdminDashboardMetrics`: approve/reject seller applications and fetch admin KPIs.
+ */
 import { normalizeEthiopianPhone, validateEthiopianPhone } from '../utils/validation.js';
 import { fail, getAuthenticatedUserId, normalizeError, ok, withClient } from './serviceHelpers.js';
 

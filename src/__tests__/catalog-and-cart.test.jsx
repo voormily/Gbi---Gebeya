@@ -1,3 +1,15 @@
+/**
+ * Catalog, Cart, Categories & Checkout Test Suite (GGB-65, GGB-76, GGB-77)
+ *
+ * Tests core shopper browsing and purchasing flows plus hierarchical category behavior:
+ * - `ProductsPage`: renders catalog items and category filter buttons.
+ * - `CartPage`: displays cart line items and calculated ETB totals.
+ * - `CheckoutPage`: blocks checkout and shows an error when the cart is empty.
+ * - `HomePage`: displays only top-level categories (`topLevelOnly: true`) and links "View All" to `/categories`.
+ * - `CategoriesPage`: renders collapsed top-level accordions, expands subcategories on click, resolves custom/mapped
+ *   category images, falls back cleanly to icons when no photo exists, and checks `getOwnCategoryImage`/`resolveCategoryImage`.
+ * - `ProductsPage` with category query param: displays subcategory chips and queries products across parent + child IDs.
+ */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';

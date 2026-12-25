@@ -1,10 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
+/**
+ * Admin Order Oversight Page (`/admin/orders`)
+ *
+ * Gives administrators visibility across all marketplace orders:
+ * - Status filter tabs (All, Pending, Confirmed, Ready/Out for Delivery, Completed, Cancelled) with counts.
+ * - Text search (supports `?search=` query param from Seller Activity links).
+ * - Expandable order details showing buyer/seller info, fulfillment notes, and cancellation actor metadata.
+ * - Lets admins cancel stuck `pending` orders via `<ConfirmDialog />` (restoring product stock atomically).
+ */
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import EmptyState from '../../components/common/EmptyState.jsx';
 import ErrorBanner from '../../components/common/ErrorBanner.jsx';
 import LoadingState from '../../components/common/LoadingState.jsx';
 import { listAllOrders, updateOrderStatus } from '../../services/orderService.js';
+import { ADMIN_BADGE_EVENT, countUnseenItems, markItemsSeen } from '../../utils/adminBadges.js';
 import {
   formatFulfillmentLabel,
   formatOrderStatusLabel,
@@ -12,6 +22,7 @@ import {
   ORDER_STATUS,
 } from '../../utils/roles.js';
 import { ROUTES } from '../../utils/routes.js';
+import { AuthContext } from '../auth/authContext.js';
 
 const STATUS_TABS = [
   { value: 'all', label: 'All' },
@@ -23,6 +34,8 @@ const STATUS_TABS = [
 ];
 
 export default function AdminOrdersPage() {
+  const auth = useContext(AuthContext);
+  const adminId = auth?.profile?.id;
   const [searchParams] = useSearchParams();
   const [orders, setOrders] = useState([]);
   const [statusFilter, setStatusFilter] = useState('all');
@@ -33,7 +46,14 @@ export default function AdminOrdersPage() {
   const [error, setError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
+  const [badgeTick, setBadgeTick] = useState(0);
   const [pendingCancel, setPendingCancel] = useState(null);
+
+  useEffect(() => {
+    const handleBadgeUpdate = () => setBadgeTick((t) => t + 1);
+    window.addEventListener(ADMIN_BADGE_EVENT, handleBadgeUpdate);
+    return () => window.removeEventListener(ADMIN_BADGE_EVENT, handleBadgeUpdate);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -55,6 +75,20 @@ export default function AdminOrdersPage() {
       active = false;
     };
   }, [reloadTick]);
+
+  const pendingOrderIds = useMemo(
+    () => orders.filter((o) => o.status === ORDER_STATUS.PENDING).map((o) => o.id),
+    [orders]
+  );
+
+  useEffect(() => {
+    if (statusFilter === ORDER_STATUS.PENDING && pendingOrderIds.length > 0) {
+      markItemsSeen(adminId, 'orders', pendingOrderIds);
+    }
+  }, [statusFilter, pendingOrderIds, adminId]);
+
+  void badgeTick;
+  const unseenPendingCount = countUnseenItems(adminId, 'orders', pendingOrderIds);
 
   const countsByStatus = useMemo(() => {
     const counts = { all: orders.length };
@@ -157,18 +191,26 @@ export default function AdminOrdersPage() {
           }}
         >
           <div className="filter-pills" role="tablist" aria-label="Filter orders by status">
-            {STATUS_TABS.map((tab) => (
-              <button
-                key={tab.value}
-                type="button"
-                role="tab"
-                aria-selected={statusFilter === tab.value}
-                className={`filter-pill ${statusFilter === tab.value ? 'active' : ''}`}
-                onClick={() => setStatusFilter(tab.value)}
-              >
-                {tab.label} ({countsByStatus[tab.value] || 0})
-              </button>
-            ))}
+            {STATUS_TABS.map((tab) => {
+              const showBadge = tab.value === ORDER_STATUS.PENDING && unseenPendingCount > 0;
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={statusFilter === tab.value}
+                  className={`filter-pill ${statusFilter === tab.value ? 'active' : ''} ${showBadge ? 'btn--badged' : ''}`}
+                  onClick={() => setStatusFilter(tab.value)}
+                >
+                  {tab.label} ({countsByStatus[tab.value] || 0})
+                  {showBadge ? (
+                    <span className="btn-count-badge" aria-label={`${unseenPendingCount} unviewed`}>
+                      {unseenPendingCount}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
 
           <input

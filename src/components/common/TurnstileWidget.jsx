@@ -1,3 +1,13 @@
+/**
+ * Cloudflare Turnstile CAPTCHA Widget (`TurnstileWidget.jsx`)
+ *
+ * Lazily loads the Cloudflare Turnstile script once per page, renders an explicit widget instance
+ * for `siteKey` + `action`, and cleans it up on unmount.
+ *
+ * Props: `onVerify(token)` (called with `''` on expire/error/reset), `onExpire`, `onError`,
+ * and `resetSignal` (increment to force a widget reset after a failed form submit).
+ * Returns `null` when `siteKey` is not configured.
+ */
 import { useEffect, useRef } from 'react';
 import { TURNSTILE_SITE_KEY } from '../../utils/turnstile.js';
 

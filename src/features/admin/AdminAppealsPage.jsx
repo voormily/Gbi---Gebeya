@@ -1,4 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+/**
+ * Admin Ban Appeals Page (`/admin/appeals`)
+ *
+ * Lets administrators review one-time appeals submitted by banned users:
+ * - Filter tabs: All, Appeal Received, Under Review, Returned (Approved), Rejected.
+ * - Displays the user's ban reason snapshot, appeal message, timestamps, and optional admin note input.
+ * - Actions: mark "Under Review", "Return Account" (automatically reactivates the profile via RPC),
+ *   or "Reject Appeal" (finalizes the single allowed appeal).
+ */
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import EmptyState from '../../components/common/EmptyState.jsx';
@@ -10,8 +19,10 @@ import {
   listBanAppeals,
   reviewBanAppeal,
 } from '../../services/appealService.js';
+import { markItemsSeen } from '../../utils/adminBadges.js';
 import { getUserInitials } from '../../utils/roles.js';
 import { ROUTES } from '../../utils/routes.js';
+import { AuthContext } from '../auth/authContext.js';
 
 const FILTER_TABS = [
   { value: 'all', label: 'All' },
@@ -22,6 +33,8 @@ const FILTER_TABS = [
 ];
 
 export default function AdminAppealsPage() {
+  const auth = useContext(AuthContext);
+  const adminId = auth?.profile?.id;
   const [appeals, setAppeals] = useState([]);
   const [statusFilter, setStatusFilter] = useState('all');
   const [adminNotes, setAdminNotes] = useState({});
@@ -42,7 +55,13 @@ export default function AdminAppealsPage() {
       if (loadError) {
         setError(loadError.message);
       } else {
-        setAppeals(data ?? []);
+        const list = data ?? [];
+        setAppeals(list);
+        markItemsSeen(
+          adminId,
+          'appeals',
+          list.filter((a) => a.status === APPEAL_STATUS.RECEIVED).map((a) => a.id)
+        );
       }
       setLoading(false);
     }
@@ -51,7 +70,7 @@ export default function AdminAppealsPage() {
     return () => {
       active = false;
     };
-  }, [reloadTick]);
+  }, [reloadTick, adminId]);
 
   const counts = useMemo(() => {
     const map = { all: appeals.length };

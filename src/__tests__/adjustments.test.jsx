@@ -1,3 +1,17 @@
+/**
+ * Requested Marketplace Adjustments Test Suite
+ *
+ * Covers follow-up UX, validation, and admin moderation adjustments across the app:
+ * - Ethiopian phone number validation (10 digits starting with 09/07, or 12 digits with +251; spaces/hyphens allowed).
+ * - Category search and ranking helper (`searchCategories`) matching name, slug, and description.
+ * - Admin category management: live search filtering and mandatory confirmation dialog before deletion.
+ * - Admin seller applications: defaulting to the pending queue and archiving approved/rejected records.
+ * - Navbar live search bar: fetching and showing available product suggestions while typing.
+ * - Product search sanitization (`sanitizeSearchTerm`) stripping PostgREST filter characters.
+ * - Seller rejection workflow: requiring a reason, supporting quick preset chips, and confirming before rejecting.
+ *
+ * Service modules (`categoryService`, `sellerService`, `productService`, `cartService`) are mocked.
+ */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -117,7 +131,7 @@ describe('Requested marketplace adjustments', () => {
     expect(validateEthiopianPhone('0912345')).toMatch(/exactly 10 digits/i);
     expect(validateEthiopianPhone('+25191122334')).toMatch(/exactly 12 digits/i);
     expect(validateEthiopianPhone('+2519112233445')).toMatch(/exactly 12 digits/i);
-    expect(validateEthiopianPhone('1234567890')).toMatch(/Ethiopian phone number/i);
+    expect(validateEthiopianPhone('1234567890')).toMatch(/Enter a valid phone number/i);
   });
 
   it('searches and ranks categories by name, slug, and description', () => {

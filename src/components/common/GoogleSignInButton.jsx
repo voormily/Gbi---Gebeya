@@ -1,3 +1,9 @@
+/**
+ * Google OAuth Sign-In Button (`GoogleSignInButton.jsx`)
+ *
+ * Renders an "or" divider and branded Google button that triggers `signInWithGoogle({ redirectPath })`.
+ * Accepts `disabled` (used by auth pages to gate behind Turnstile CAPTCHA) and reports errors via `onError`.
+ */
 import { useState } from 'react';
 import { signInWithGoogle } from '../../services/authService.js';
 import { ROUTES } from '../../utils/routes.js';

@@ -1,3 +1,15 @@
+/**
+ * Supabase Storage Service (`storageService.js`)
+ *
+ * Centralizes file validation, optional client-side image resizing/compression, upload, deletion,
+ * and signed URL creation across all storage buckets:
+ * - `product-images` (public, 2 MB max, JPEG/PNG/WebP)
+ * - `profile-avatars` (public, 2 MB max, resized up to 512px)
+ * - `category-images` (public, 2 MB max, admin cover photos)
+ * - `seller-verification-docs` (private, 10 MB max, PDF/JPG/PNG; accessed via signed URLs)
+ *
+ * Note: Requires the corresponding storage buckets and RLS policies from migrations `003`, `005`, `013`, and `017`.
+ */
 import { fail, getAuthenticatedUserId, normalizeError, ok, withClient } from './serviceHelpers.js';
 
 const PRODUCT_BUCKET = 'product-images';

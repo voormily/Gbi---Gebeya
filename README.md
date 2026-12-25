@@ -2,7 +2,7 @@
 
 A university-focused campus marketplace connecting student **buyers**, approved **sellers**, and **administrators** within the university community.
 
-## Tech Stack (Free-Tier Only)
+## Tech Stack 
 
 - **Frontend:** React 19, Vite 6, React Router, JavaScript, CSS Design Tokens
 - **Backend & Data:** Supabase (PostgreSQL, Row Level Security, Authentication, Storage)

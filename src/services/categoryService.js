@@ -1,3 +1,14 @@
+/**
+ * Categories Service (`categoryService.js`)
+ *
+ * Provides read access for storefront category filters/accordions and admin CRUD operations
+ * against `public.categories` (enforced by RLS).
+ *
+ * Exports:
+ * - `listCategories({ includeInactive, topLevelOnly })`: lists active (or all) categories ordered by name.
+ * - `createCategory` / `updateCategory` / `deleteCategory`: admin management helpers that validate
+ *   name/slug length, normalize slugs via `toSlug`, and support cover `image_url` and `is_active`.
+ */
 import { fail, normalizeError, ok, toSlug, withClient } from './serviceHelpers.js';
 
 export async function listCategories({ includeInactive = false, topLevelOnly = false } = {}) {

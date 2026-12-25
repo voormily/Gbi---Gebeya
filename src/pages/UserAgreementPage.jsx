@@ -1,3 +1,9 @@
+/**
+ * User Agreement Page (`/user-agreement`)
+ *
+ * Static informational page outlining campus marketplace rules, user responsibilities,
+ * and acceptable conduct on GBI Gebeya.
+ */
 import { Link } from 'react-router-dom';
 import { ROUTES } from '../utils/routes.js';
 

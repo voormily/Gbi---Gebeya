@@ -1,3 +1,10 @@
+/*
+ * Global Base Styles & Reset (`global.css`)
+ *
+ * Loads web fonts and Material Symbols icon fonts, defines the box-sizing/margin reset,
+ * sets default `body` typography/background colors from CSS tokens, and provides shared
+ * container/shell layout rules. Imported right after `variables.css` in `main.jsx`.
+ */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Wix+Madefor+Display:wght@500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0');
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block');

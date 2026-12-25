@@ -83,7 +83,7 @@ BEGIN
 
   IF p_contact_phone IS NOT NULL AND btrim(p_contact_phone) <> '' THEN
     IF NOT public.is_valid_ethiopian_phone(p_contact_phone) THEN
-      RAISE EXCEPTION 'Enter a valid Ethiopian phone number (10 digits starting with 09/07, or 12 digits starting with +251).';
+      RAISE EXCEPTION 'Enter a valid phone number (10 digits starting with 09/07, or 12 digits starting with +251).';
     END IF;
   END IF;
 

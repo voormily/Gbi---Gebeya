@@ -1,3 +1,13 @@
+/**
+ * Cloudflare Turnstile CAPTCHA Gating Test Suite
+ *
+ * Confirms that authentication forms stay locked until the Turnstile security check succeeds:
+ * - `LoginPage`: disables both "Sign In" and "Continue with Google" (with helper text) until verified.
+ * - `RegisterPage`: disables both "Create Account" and "Sign up with Google" until verified.
+ * - `ForgotPasswordPage`: disables "Send Reset Link" until verified.
+ *
+ * `turnstile.js` is mocked as configured and `TurnstileWidget` is replaced with a button that emits a test token.
+ */
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';

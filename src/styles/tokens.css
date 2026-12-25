@@ -1,3 +1,10 @@
+/*
+ * Core Brand Design Tokens (`tokens.css`)
+ *
+ * Reference palette and spacing/typography scale for GBI Gebeya.
+ * Note: `main.jsx` currently imports `variables.css` (which extends these tokens with layout,
+ * status, and enterprise surface aliases) as the active runtime token sheet.
+ */
 :root {
   /* Approved GBI Gebeya brand palette */
   --color-primary: #173F32;

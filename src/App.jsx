@@ -1,3 +1,17 @@
+/**
+ * Root Application Router (`App.jsx`)
+ *
+ * Sets up global `AuthProvider`, React Router (`BrowserRouter`), code-split lazy routes (`Suspense`),
+ * and role-based route protection via `<ProtectedRoute />`.
+ *
+ * Route groups:
+ * - Public: Home, Categories, Products, Product Detail, auth pages, and legal/contact pages.
+ * - Authenticated buyer (admins blocked with `disallowRoles={[ROLES.ADMIN]}`): Cart, Checkout, Orders, Sell (`/sell`).
+ * - Approved seller studio (`requireApprovedSeller`): Dashboard, Products, New/Edit Product, Seller Orders.
+ * - Admin panel (`allowedRoles={[ROLES.ADMIN]}`): Dashboard, Sellers, Categories, Orders, Appeals, Users.
+ *
+ * Note: Add new route paths in `src/utils/routes.js` instead of hardcoding strings here.
+ */
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import LoadingState from './components/common/LoadingState.jsx';

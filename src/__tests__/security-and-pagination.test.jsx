@@ -1,3 +1,11 @@
+/**
+ * Security Hardening, Multi-Seller Orders, Pagination & Doc Viewer Test Suite
+ *
+ * Tests safeguards and scalability features across seller, buyer, and admin views:
+ * - `SellerOrdersPage`: lets sellers confirm/cancel single-seller pending orders while locking shared multi-seller orders.
+ * - `ProductsPage`: paginates catalogs beyond the initial 24 items using "Load More Products" with correct offset/limit.
+ * - `AdminSellersPage`: fetches and opens signed URLs for private seller verification documents in a new tab.
+ */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

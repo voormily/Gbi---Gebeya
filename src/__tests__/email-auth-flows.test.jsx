@@ -1,3 +1,19 @@
+/**
+ * Email Verification, Password Reset & Google OAuth Test Suite
+ *
+ * Covers both `authService` unit behavior and end-to-end auth page flows with a mocked Supabase client:
+ * - `signUp`: passes `emailRedirectTo`, skips profile updates when no session is returned, and forwards `captchaToken`.
+ * - `captchaToken` forwarding across `signUp`, `signIn`, `resendVerificationEmail`, and `requestPasswordReset`.
+ * - `verifyEmailOtp`: validates numeric codes and normalizes email/whitespace before calling `supabase.auth.verifyOtp`.
+ * - `resendVerificationEmail` & `requestPasswordReset`: verify correct redirect URLs (`/login` and `/reset-password`).
+ * - `updatePassword`: enforces matching confirmation and minimum strength rules before calling `updateUser`.
+ * - `RegisterPage` -> `VerifyEmailPage`: redirects after signup with an active resend cooldown button.
+ * - `VerifyEmailPage`: verifies OTP codes, refreshes the user profile, redirects home, and starts resend cooldown.
+ * - `LoginPage`: links to `/forgot-password` and shows code-entry link + resend cooldown on `email_not_confirmed`.
+ * - `ForgotPasswordPage`: submits and renders a neutral confirmation message.
+ * - `ResetPasswordPage`: handles both missing/expired recovery sessions and valid password updates.
+ * - `signInWithGoogle` & `LoginPage` Google button: initiate OAuth sign-in with the expected redirect URL.
+ */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

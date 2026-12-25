@@ -1,3 +1,17 @@
+/**
+ * Feature Batch Test Suite (Covers, Cancellation Reasons, Ban Appeals, Users & Legal Pages)
+ *
+ * Tests a batch of marketplace, moderation, and informational features:
+ * - `AdminCategoriesPage`: uploading a cover image when creating a new category.
+ * - `SellerOrdersPage` & `OrdersPage`: requiring a cancellation reason (with presets) when a seller cancels
+ *   an order and displaying the actor label + reason to buyers.
+ * - `BannedAccountScreen`: showing the ban reason, allowing a one-time appeal submission (hiding the button after),
+ *   and supporting logout.
+ * - `AdminAppealsPage`: listing appeals and updating status (e.g., marking as "Under Review").
+ * - `AdminUsersPage`: rendering the privacy-minimized registered accounts directory, running the two-step ban flow
+ *   (confirmation + reason, hiding the button for admins), and unbanning a suspended account with confirmation.
+ * - Legal & support pages: rendering `PrivacyPolicyPage`, `UserAgreementPage`, and `ContactDevPage` Telegram link.
+ */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -354,6 +368,58 @@ describe('Category covers, cancellation reasons, ban appeals, accounts directory
       });
     });
     expect(await screen.findByText(/has been banned/i)).toBeInTheDocument();
+  });
+
+  it('allows unbanning a banned account from AdminUsersPage', async () => {
+    listRegisteredAccountsMock.mockResolvedValue({
+      data: [
+        {
+          id: 'u-banned-1',
+          full_name: 'Dawit Alemayehu',
+          email: 'dawit@uni.edu',
+          profile_image_url: null,
+          role: 'buyer',
+          account_status: 'suspended',
+        },
+        {
+          id: 'u-active-1',
+          full_name: 'Hanna Tesfaye',
+          email: 'hanna@uni.edu',
+          profile_image_url: null,
+          role: 'buyer',
+          account_status: 'active',
+        },
+      ],
+      error: null,
+    });
+    setUserAccountStatusMock.mockResolvedValue({
+      data: { id: 'u-banned-1', account_status: 'active' },
+      error: null,
+    });
+
+    render(
+      <MemoryRouter>
+        <AdminUsersPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Dawit Alemayehu')).toBeInTheDocument();
+    const unbanBtns = screen.getAllByRole('button', { name: /^Unban account$/i });
+    expect(unbanBtns).toHaveLength(1);
+
+    fireEvent.click(unbanBtns[0]);
+    const confirmDialog = screen.getByRole('alertdialog');
+    expect(within(confirmDialog).getByText(/Are you sure, unban this account\?/i)).toBeInTheDocument();
+
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: /^Unban$/i }));
+
+    await waitFor(() => {
+      expect(setUserAccountStatusMock).toHaveBeenCalledWith({
+        userId: 'u-banned-1',
+        status: 'active',
+      });
+    });
+    expect(await screen.findByText(/has been unbanned/i)).toBeInTheDocument();
   });
 
   it('renders Privacy Policy, User Agreement, and Contact the Dev with Telegram link', () => {

@@ -1,3 +1,10 @@
+/**
+ * Product Detail Page (`/products/:id`)
+ *
+ * Fetches a single listing with category and safe public seller info (store name, campus pickup
+ * location, bio, and delivery availability), lets shoppers choose quantity and add to cart
+ * (hidden for admins), and displays related products from the same category.
+ */
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import EmptyState from '../components/common/EmptyState.jsx';

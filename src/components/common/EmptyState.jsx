@@ -1,3 +1,9 @@
+/**
+ * Reusable Empty State Component (`EmptyState.jsx`)
+ *
+ * Displays a centered icon, heading, description, and optional primary CTA rendered either
+ * as a React Router `<Link>` (`actionTo`) or a `<button>` (`onAction`).
+ */
 import { Link } from 'react-router-dom';
 
 export default function EmptyState({

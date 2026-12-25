@@ -1,3 +1,11 @@
+/**
+ * Seller Create / Edit Product Form (`/seller/products/new`, `/seller/products/:id/edit`)
+ *
+ * Dual-mode form for creating new listings or editing an existing product owned by the seller.
+ * Handles inline field validation (title, category, price > 0, whole non-negative stock),
+ * product image upload to the `product-images` bucket (`validateImageFile`), fulfillment toggles
+ * (campus pickup / seller delivery), and active/inactive visibility status.
+ */
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import ErrorBanner from '../../components/common/ErrorBanner.jsx';

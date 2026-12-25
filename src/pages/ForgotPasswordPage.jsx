@@ -1,3 +1,10 @@
+/**
+ * Forgot Password Page (`/forgot-password`)
+ *
+ * Lets users request a Supabase password reset email pointing to `/reset-password`.
+ * Gated by Cloudflare Turnstile when configured (`isTurnstileConfigured`), and always shows
+ * a neutral confirmation message to avoid leaking whether an email is registered.
+ */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import ErrorBanner from '../components/common/ErrorBanner.jsx';

@@ -1,3 +1,12 @@
+/*
+ * Feature & Subpage Stylesheet (`pages.css`)
+ *
+ * Holds layout and form styles for secondary routes: catalog filters, product detail, cart,
+ * checkout, profile/auth cards, enterprise merchant onboarding, banned/appeal screens,
+ * seller studio tables, admin management panels (including `.account-card` ban/unban buttons),
+ * and legal/contact pages.
+ */
+
 /* Shared styles for subpages (catalog, product, cart, checkout, account, seller, admin) */
 
 .page-header {
@@ -977,6 +986,30 @@
   margin-bottom: 24px;
 }
 
+.btn--badged {
+  position: relative;
+}
+
+.btn-count-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  background: var(--color-terracotta);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  min-width: 19px;
+  height: 19px;
+  padding-inline: 5px;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--color-background);
+  pointer-events: none;
+}
+
 .manage-list {
   display: grid;
   gap: 14px;
@@ -1738,6 +1771,28 @@
   border-radius: 4px;
 }
 
+.account-card__unban-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-primary);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.account-card__unban-btn:hover {
+  color: var(--color-primary-dark);
+}
+
+.account-card__unban-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 .account-card__body {
   flex: 1;
   min-width: 0;
@@ -1804,7 +1859,7 @@
   gap: 6px;
 }
 
-.legal-content a {
+.legal-content a:not(.btn) {
   color: var(--color-primary);
   font-weight: 600;
   text-decoration: underline;

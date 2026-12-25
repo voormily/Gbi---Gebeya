@@ -1,3 +1,10 @@
+/**
+ * Account Registration Page (`/register`)
+ *
+ * Handles new user sign-up via email/password or Google OAuth (`GoogleSignInButton`), gated by
+ * Turnstile CAPTCHA when configured. When email confirmation is required (no immediate session),
+ * starts the resend cooldown and navigates to `/verify-email` with the user's email pre-filled.
+ */
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import ErrorBanner from '../components/common/ErrorBanner.jsx';

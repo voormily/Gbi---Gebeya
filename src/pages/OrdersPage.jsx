@@ -1,3 +1,10 @@
+/**
+ * Buyer Order History Page (`/orders`)
+ *
+ * Lists the signed-in buyer's past and active orders with status pills (including who cancelled
+ * and any seller cancellation reason), fulfillment details, line items, and a confirmation-gated
+ * "Cancel Order" action for `pending` orders (`cancelPendingOrder` restores reserved stock).
+ */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx';

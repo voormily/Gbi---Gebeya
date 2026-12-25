@@ -1,3 +1,17 @@
+/**
+ * Products Service (`productService.js`)
+ *
+ * Handles public catalog queries, product detail lookups, and approved-seller CRUD operations.
+ * Seller metadata is attached from the privacy-safe `seller_public` view (never raw `seller_profiles`).
+ *
+ * Exports:
+ * - `sanitizeSearchTerm`: strips PostgREST filter/wildcard characters before `.or(...ilike...)` queries.
+ * - `listPublicProductsPage` / `listPublicProducts`: filtered, sorted, paginated public listings
+ *   (supports `categoryId`, `categoryIds`, price range, `inStockOnly`, `search`, `limit`, `offset`).
+ * - `getProductById`: fetches a single product with category and public seller store details.
+ * - `listSellerProducts`, `createProduct`, `updateProduct`, `updateProductStatus`, `updateInventory`,
+ *   `deleteProduct`: seller studio management (handles FK error `23503` when a product has past orders).
+ */
 import { fail, getAuthenticatedUserId, normalizeError, ok, withClient } from './serviceHelpers.js';
 
 const PUBLIC_PRODUCT_SELECT = `

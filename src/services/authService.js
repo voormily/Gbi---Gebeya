@@ -1,3 +1,18 @@
+/**
+ * Authentication & Profile Service (`authService.js`)
+ *
+ * Wraps all Supabase Auth operations and current-user profile updates.
+ * Every exported async function returns `{ data, error }` via `withClient`/`ok`/`fail`.
+ *
+ * Key responsibilities:
+ * - Email/password auth: `signUp` (optional `captchaToken` + `emailRedirectTo`), `signIn`, `signOut`.
+ * - Verification & recovery: `verifyEmailOtp`, `resendVerificationEmail`, `requestPasswordReset`, `updatePassword`.
+ * - OAuth: `signInWithGoogle`.
+ * - Session & profile: `getCurrentSession`, `getCurrentProfile`, `updateProfile`, `updateProfileImage`,
+ *   `changePassword` (re-authenticates with current password first), and `onAuthStateChange`.
+ *
+ * Note: Phone numbers are validated and normalized with Ethiopian phone rules (`src/utils/validation.js`).
+ */
 import { ROUTES } from '../utils/routes.js';
 import { normalizeEthiopianPhone, validateEthiopianPhone } from '../utils/validation.js';
 import {

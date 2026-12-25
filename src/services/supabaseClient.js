@@ -1,3 +1,10 @@
+/**
+ * Supabase Client Initialization (`supabaseClient.js`)
+ *
+ * Creates the singleton browser Supabase client using `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+ * Exports `isSupabaseConfigured`, `supabase`, and `requireSupabase()` so services can fail gracefully
+ * with a user-safe message instead of crashing when environment variables are missing.
+ */
 import { createClient } from '@supabase/supabase-js';
 
 const supabaseUrl = import.meta.env?.VITE_SUPABASE_URL;
