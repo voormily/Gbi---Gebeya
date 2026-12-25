@@ -1,3 +1,12 @@
+/**
+ * Admin Category Management Page (`/admin/categories`)
+ *
+ * Provides full CRUD for marketplace categories (`public.categories`):
+ * - Create new categories with optional cover image upload (`category-images` bucket).
+ * - Search and rank categories live via `searchCategories`.
+ * - Inline editing (name, slug, description, cover image) and active/inactive toggling.
+ * - Delete action guarded by `<ConfirmDialog />`.
+ */
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
@@ -10,6 +19,7 @@ import {
   listCategories,
   updateCategory,
 } from '../../services/categoryService.js';
+import { uploadCategoryImage, validateImageFile } from '../../services/storageService.js';
 import { ROUTES } from '../../utils/routes.js';
 import { searchCategories } from '../../utils/search.js';
 
@@ -25,11 +35,17 @@ export default function AdminCategoriesPage() {
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [description, setDescription] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [imageFileName, setImageFileName] = useState('');
+  const [uploadingCreate, setUploadingCreate] = useState(false);
 
   const [editingId, setEditingId] = useState(null);
   const [editName, setEditName] = useState('');
   const [editSlug, setEditSlug] = useState('');
   const [editDescription, setEditDescription] = useState('');
+  const [editImageUrl, setEditImageUrl] = useState('');
+  const [editImageFileName, setEditImageFileName] = useState('');
+  const [uploadingEdit, setUploadingEdit] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [pendingDelete, setPendingDelete] = useState(null);
 
@@ -58,13 +74,66 @@ export default function AdminCategoriesPage() {
     };
   }, [reloadTick]);
 
+  async function handleCreateImageUpload(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setError(validationError);
+      event.target.value = '';
+      return;
+    }
+
+    setError('');
+    setUploadingCreate(true);
+    const { data, error: uploadError } = await uploadCategoryImage(file, slug || name || 'cover');
+    setUploadingCreate(false);
+    event.target.value = '';
+
+    if (uploadError) {
+      setError(uploadError.message);
+      return;
+    }
+
+    setImageFileName(file.name);
+    setImageUrl(data?.publicUrl || '');
+  }
+
+  async function handleEditImageUpload(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const validationError = validateImageFile(file);
+    if (validationError) {
+      setError(validationError);
+      event.target.value = '';
+      return;
+    }
+
+    setError('');
+    setUploadingEdit(true);
+    const { data, error: uploadError } = await uploadCategoryImage(
+      file,
+      editSlug || editName || 'cover'
+    );
+    setUploadingEdit(false);
+    event.target.value = '';
+
+    if (uploadError) {
+      setError(uploadError.message);
+      return;
+    }
+
+    setEditImageFileName(file.name);
+    setEditImageUrl(data?.publicUrl || '');
+  }
+
   async function handleCreate(event) {
     event.preventDefault();
     setError('');
     setStatusMessage('');
     setSaving(true);
 
-    const { error: createError } = await createCategory({ name, slug, description });
+    const { error: createError } = await createCategory({ name, slug, description, imageUrl });
     setSaving(false);
 
     if (createError) {
@@ -75,6 +144,8 @@ export default function AdminCategoriesPage() {
     setName('');
     setSlug('');
     setDescription('');
+    setImageUrl('');
+    setImageFileName('');
     setStatusMessage('Category created.');
     setReloadTick((t) => t + 1);
   }
@@ -102,6 +173,8 @@ export default function AdminCategoriesPage() {
     setEditName(category.name || '');
     setEditSlug(category.slug || '');
     setEditDescription(category.description || '');
+    setEditImageUrl(category.image_url || '');
+    setEditImageFileName('');
   }
 
   function cancelEditing() {
@@ -109,6 +182,8 @@ export default function AdminCategoriesPage() {
     setEditName('');
     setEditSlug('');
     setEditDescription('');
+    setEditImageUrl('');
+    setEditImageFileName('');
   }
 
   async function handleSaveEdit(event, categoryId) {
@@ -117,11 +192,17 @@ export default function AdminCategoriesPage() {
     setError('');
     setStatusMessage('');
 
-    const { error: updateErr } = await updateCategory(categoryId, {
+    const existing = categories.find((c) => c.id === categoryId);
+    const updates = {
       name: editName,
       slug: editSlug || editName,
       description: editDescription,
-    });
+    };
+    if (editImageUrl !== (existing?.image_url || '')) {
+      updates.image_url = editImageUrl;
+    }
+
+    const { error: updateErr } = await updateCategory(categoryId, updates);
     setBusyId(null);
 
     if (updateErr) {
@@ -265,11 +346,79 @@ export default function AdminCategoriesPage() {
                             onChange={(e) => setEditDescription(e.target.value)}
                           />
                         </div>
+                        <div className="form-field">
+                          <label htmlFor={`edit-cat-cover-${cat.id}`}>Cover Image (optional)</label>
+                          <label
+                            htmlFor={`edit-cat-cover-${cat.id}`}
+                            className="enterprise-dropzone enterprise-dropzone--compact"
+                          >
+                            <div className="enterprise-dropzone__content">
+                              <span className="material-symbols-outlined" aria-hidden="true">
+                                {uploadingEdit ? 'hourglass_top' : 'image'}
+                              </span>
+                              <div style={{ minWidth: 0 }}>
+                                <div className="enterprise-dropzone__title">
+                                  {uploadingEdit
+                                    ? 'Uploading cover...'
+                                    : editImageFileName ||
+                                      (editImageUrl
+                                        ? 'Replace cover image'
+                                        : 'Upload JPEG, PNG, or WebP')}
+                                </div>
+                                <div className="text-muted" style={{ fontSize: 12 }}>
+                                  Maximum file size 2 MB
+                                </div>
+                              </div>
+                            </div>
+                            <span className="enterprise-dropzone__btn">
+                              {uploadingEdit
+                                ? 'Uploading...'
+                                : editImageUrl
+                                  ? 'Change'
+                                  : 'Choose Image'}
+                            </span>
+                            <input
+                              id={`edit-cat-cover-${cat.id}`}
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              className="enterprise-dropzone__input"
+                              onChange={handleEditImageUpload}
+                              disabled={uploadingEdit}
+                            />
+                          </label>
+                          {editImageUrl ? (
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 10,
+                                marginTop: 8,
+                              }}
+                            >
+                              <img
+                                src={editImageUrl}
+                                alt="Category cover preview"
+                                className="category-cover-thumb"
+                              />
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-danger-outline"
+                                onClick={() => {
+                                  setEditImageUrl('');
+                                  setEditImageFileName('');
+                                }}
+                                disabled={uploadingEdit}
+                              >
+                                Remove Cover
+                              </button>
+                            </div>
+                          ) : null}
+                        </div>
                         <div className="manage-row__actions">
                           <button
                             type="submit"
                             className="btn btn-sm btn-primary"
-                            disabled={busyId === cat.id}
+                            disabled={busyId === cat.id || uploadingEdit}
                           >
                             {busyId === cat.id ? 'Saving...' : 'Save'}
                           </button>
@@ -285,19 +434,28 @@ export default function AdminCategoriesPage() {
                       </form>
                     ) : (
                       <>
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            <h2 style={{ fontSize: 16 }}>{cat.name}</h2>
-                            <span
-                              className={`status-pill ${cat.is_active ? 'status-pill--active' : 'status-pill--inactive'}`}
-                            >
-                              {cat.is_active ? 'Active' : 'Inactive'}
-                            </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                          {cat.image_url ? (
+                            <img
+                              src={cat.image_url}
+                              alt={`${cat.name} cover`}
+                              className="category-cover-thumb"
+                            />
+                          ) : null}
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                              <h2 style={{ fontSize: 16 }}>{cat.name}</h2>
+                              <span
+                                className={`status-pill ${cat.is_active ? 'status-pill--active' : 'status-pill--inactive'}`}
+                              >
+                                {cat.is_active ? 'Active' : 'Inactive'}
+                              </span>
+                            </div>
+                            <p className="text-muted" style={{ fontSize: 13 }}>
+                              Slug: <code>{cat.slug}</code>
+                              {cat.description ? ` · ${cat.description}` : ''}
+                            </p>
                           </div>
-                          <p className="text-muted" style={{ fontSize: 13 }}>
-                            Slug: <code>{cat.slug}</code>
-                            {cat.description ? ` · ${cat.description}` : ''}
-                          </p>
                         </div>
 
                         <div className="manage-row__actions">
@@ -371,7 +529,62 @@ export default function AdminCategoriesPage() {
               />
             </div>
 
-            <button type="submit" className="btn btn-primary" disabled={saving}>
+            <div className="form-field">
+              <label htmlFor="cat-cover-file">Cover Image (optional)</label>
+              <label
+                htmlFor="cat-cover-file"
+                className="enterprise-dropzone enterprise-dropzone--compact"
+              >
+                <div className="enterprise-dropzone__content">
+                  <span className="material-symbols-outlined" aria-hidden="true">
+                    {uploadingCreate ? 'hourglass_top' : 'image'}
+                  </span>
+                  <div style={{ minWidth: 0 }}>
+                    <div className="enterprise-dropzone__title">
+                      {uploadingCreate
+                        ? 'Uploading cover...'
+                        : imageFileName || (imageUrl ? 'Replace cover image' : 'Attach cover image')}
+                    </div>
+                    <div className="text-muted" style={{ fontSize: 12 }}>
+                      JPEG, PNG, or WebP · Max 2 MB
+                    </div>
+                  </div>
+                </div>
+                <span className="enterprise-dropzone__btn">
+                  {uploadingCreate ? 'Uploading...' : imageUrl ? 'Change' : 'Choose'}
+                </span>
+                <input
+                  id="cat-cover-file"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="enterprise-dropzone__input"
+                  onChange={handleCreateImageUpload}
+                  disabled={uploadingCreate}
+                />
+              </label>
+              {imageUrl ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
+                  <img
+                    src={imageUrl}
+                    alt="New category cover preview"
+                    className="category-cover-thumb"
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-danger-outline"
+                    onClick={() => {
+                      setImageUrl('');
+                      setImageFileName('');
+                    }}
+                    disabled={uploadingCreate}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ) : null}
+            </div>
+
+            <button type="submit" className="btn btn-primary" disabled={saving || uploadingCreate}>
               {saving ? 'Creating...' : 'Create Category'}
             </button>
           </form>

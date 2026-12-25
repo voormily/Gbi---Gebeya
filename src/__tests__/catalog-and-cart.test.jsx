@@ -1,3 +1,15 @@
+/**
+ * Catalog, Cart, Categories & Checkout Test Suite (GGB-65, GGB-76, GGB-77)
+ *
+ * Tests core shopper browsing and purchasing flows plus hierarchical category behavior:
+ * - `ProductsPage`: renders catalog items and category filter buttons.
+ * - `CartPage`: displays cart line items and calculated ETB totals.
+ * - `CheckoutPage`: blocks checkout and shows an error when the cart is empty.
+ * - `HomePage`: displays only top-level categories (`topLevelOnly: true`) and links "View All" to `/categories`.
+ * - `CategoriesPage`: renders collapsed top-level accordions, expands subcategories on click, resolves custom/mapped
+ *   category images, falls back cleanly to icons when no photo exists, and checks `getOwnCategoryImage`/`resolveCategoryImage`.
+ * - `ProductsPage` with category query param: displays subcategory chips and queries products across parent + child IDs.
+ */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -21,21 +33,25 @@ vi.mock('../services/categoryService.js', () => ({
   }),
 }));
 
-vi.mock('../services/productService.js', () => ({
-  listPublicProducts: vi.fn().mockResolvedValue({
-    data: [
-      {
-        id: 'prod-1',
-        title: 'Linear Algebra Textbook',
-        price: 450,
-        stock_quantity: 3,
-        category: { name: 'Textbooks' },
-        seller: { store_name: 'Campus Books' },
-      },
-    ],
-    error: null,
-  }),
-}));
+vi.mock('../services/productService.js', () => {
+  const sampleItems = [
+    {
+      id: 'prod-1',
+      title: 'Linear Algebra Textbook',
+      price: 450,
+      stock_quantity: 3,
+      category: { name: 'Textbooks' },
+      seller: { store_name: 'Campus Books' },
+    },
+  ];
+  return {
+    listPublicProducts: vi.fn().mockResolvedValue({ data: sampleItems, error: null }),
+    listPublicProductsPage: vi.fn().mockResolvedValue({
+      data: { items: sampleItems, totalCount: sampleItems.length },
+      error: null,
+    }),
+  };
+});
 
 vi.mock('../services/cartService.js', () => ({
   getCart: vi.fn().mockResolvedValue({
@@ -231,8 +247,8 @@ describe('Catalog, Cart & Checkout flows (GGB-65, GGB-76, GGB-77)', () => {
 
   it('shows subcategory chips and includes all subcategories when a parent is selected in ProductsPage', async () => {
     const { listCategories } = await import('../services/categoryService.js');
-    const { listPublicProducts } = await import('../services/productService.js');
-    listPublicProducts.mockClear();
+    const { listPublicProductsPage } = await import('../services/productService.js');
+    listPublicProductsPage.mockClear();
 
     listCategories.mockResolvedValueOnce({
       data: [
@@ -257,7 +273,7 @@ describe('Catalog, Cart & Checkout flows (GGB-65, GGB-76, GGB-77)', () => {
     expect(screen.getByRole('button', { name: 'Shoes' })).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(listPublicProducts).toHaveBeenCalledWith(
+      expect(listPublicProductsPage).toHaveBeenCalledWith(
         expect.objectContaining({
           categoryIds: ['p-cloth', 's-tshirts', 's-shoes'],
         })

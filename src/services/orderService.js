@@ -1,3 +1,19 @@
+/**
+ * Orders Service (`orderService.js`)
+ *
+ * Covers checkout, buyer order history, seller fulfillment, and admin order oversight.
+ * State transitions are validated client-side with `canTransitionOrderStatus` and enforced
+ * server-side inside PostgreSQL RPCs (`place_order`, `cancel_pending_order`, `update_order_status`).
+ *
+ * Exports:
+ * - `createOrderFromCart`: calls `place_order` RPC after validating fulfillment method, location, and phone.
+ * - `listBuyerOrders` / `getBuyerOrderById` / `cancelPendingOrder`: buyer order views and cancellation.
+ * - `listAllOrders`: admin query enriched with buyer profiles and seller store info from `seller_public`.
+ * - `listSellerOrderItems` & `getSellerOrderSellerCounts`: seller incoming items and shared multi-seller counts
+ *   (gracefully returns `{}` if migration 015 isn't applied yet).
+ * - `updateOrderStatus`: updates order state with optional `cancellationReason` (falls back gracefully if
+ *   migration 017 hasn't been applied yet).
+ */
 import { canTransitionOrderStatus, ORDER_STATUS } from '../utils/roles.js';
 import { normalizeEthiopianPhone, validateEthiopianPhone } from '../utils/validation.js';
 import { fail, getAuthenticatedUserId, normalizeError, ok, withClient } from './serviceHelpers.js';
@@ -209,9 +225,35 @@ export async function listSellerOrderItems() {
   });
 }
 
+export async function getSellerOrderSellerCounts() {
+  return withClient(async (client) => {
+    const { data, error } = await client.rpc('get_seller_order_seller_counts');
+    if (error) {
+      // Graceful fallback if migration 015 has not yet been applied
+      if (
+        error.code === 'PGRST202' ||
+        /could not find the function.*get_seller_order_seller_counts/i.test(error.message || '')
+      ) {
+        return ok({});
+      }
+      return normalizeError(error, 'Unable to verify shared orders.');
+    }
+    const map = {};
+    for (const row of data ?? []) {
+      map[row.order_id] = Number(row.seller_count ?? 1);
+    }
+    return ok(map);
+  });
+}
+
 const VALID_ORDER_STATUSES = new Set(Object.values(ORDER_STATUS));
 
-export async function updateOrderStatus(orderId, nextStatus, currentStatus = null) {
+export async function updateOrderStatus(
+  orderId,
+  nextStatus,
+  currentStatus = null,
+  cancellationReason = ''
+) {
   if (!orderId) return fail('Order ID is required.');
   if (!VALID_ORDER_STATUSES.has(nextStatus)) {
     return fail(`Invalid order status "${nextStatus}".`);
@@ -220,11 +262,30 @@ export async function updateOrderStatus(orderId, nextStatus, currentStatus = nul
     return fail(`Invalid order status transition from "${currentStatus}" to "${nextStatus}".`);
   }
 
+  const cleanReason = String(cancellationReason || '').trim();
+
   return withClient(async (client) => {
-    const { data, error } = await client.rpc('update_order_status', {
+    const params = {
       p_order_id: orderId,
       p_new_status: nextStatus,
-    });
+    };
+    if (nextStatus === ORDER_STATUS.CANCELLED && cleanReason) {
+      params.p_cancellation_reason = cleanReason;
+    }
+
+    let { data, error } = await client.rpc('update_order_status', params);
+
+    // Graceful fallback if migration 017 (p_cancellation_reason param) has not yet been applied.
+    if (
+      error &&
+      params.p_cancellation_reason &&
+      (error.code === 'PGRST202' || /could not find the function.*update_order_status/i.test(error.message || ''))
+    ) {
+      ({ data, error } = await client.rpc('update_order_status', {
+        p_order_id: orderId,
+        p_new_status: nextStatus,
+      }));
+    }
 
     if (error) return normalizeError(error, 'Unable to update order status.');
     return ok(data);

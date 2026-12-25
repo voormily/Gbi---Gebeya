@@ -1,3 +1,10 @@
+/**
+ * Sign-In Page (`/login`)
+ *
+ * Supports email/password sign-in and Google OAuth (`GoogleSignInButton`), both gated by Turnstile
+ * CAPTCHA when configured. Links to `/forgot-password` and `/register`. If sign-in fails with
+ * `email_not_confirmed`, reveals a link to `/verify-email` plus a cooldown-protected resend button.
+ */
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import ErrorBanner from '../components/common/ErrorBanner.jsx';

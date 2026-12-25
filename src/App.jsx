@@ -1,3 +1,17 @@
+/**
+ * Root Application Router (`App.jsx`)
+ *
+ * Sets up global `AuthProvider`, React Router (`BrowserRouter`), code-split lazy routes (`Suspense`),
+ * and role-based route protection via `<ProtectedRoute />`.
+ *
+ * Route groups:
+ * - Public: Home, Categories, Products, Product Detail, auth pages, and legal/contact pages.
+ * - Authenticated buyer (admins blocked with `disallowRoles={[ROLES.ADMIN]}`): Cart, Checkout, Orders, Sell (`/sell`).
+ * - Approved seller studio (`requireApprovedSeller`): Dashboard, Products, New/Edit Product, Seller Orders.
+ * - Admin panel (`allowedRoles={[ROLES.ADMIN]}`): Dashboard, Sellers, Categories, Orders, Appeals, Users.
+ *
+ * Note: Add new route paths in `src/utils/routes.js` instead of hardcoding strings here.
+ */
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import LoadingState from './components/common/LoadingState.jsx';
@@ -20,6 +34,9 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'));
 const CartPage = lazy(() => import('./pages/CartPage.jsx'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage.jsx'));
 const OrdersPage = lazy(() => import('./pages/OrdersPage.jsx'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage.jsx'));
+const UserAgreementPage = lazy(() => import('./pages/UserAgreementPage.jsx'));
+const ContactDevPage = lazy(() => import('./pages/ContactDevPage.jsx'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage.jsx'));
 
 const SellerApplyPage = lazy(() => import('./features/seller/SellerApplyPage.jsx'));
@@ -32,6 +49,8 @@ const AdminDashboardPage = lazy(() => import('./features/admin/AdminDashboardPag
 const AdminSellersPage = lazy(() => import('./features/admin/AdminSellersPage.jsx'));
 const AdminCategoriesPage = lazy(() => import('./features/admin/AdminCategoriesPage.jsx'));
 const AdminOrdersPage = lazy(() => import('./features/admin/AdminOrdersPage.jsx'));
+const AdminAppealsPage = lazy(() => import('./features/admin/AdminAppealsPage.jsx'));
+const AdminUsersPage = lazy(() => import('./features/admin/AdminUsersPage.jsx'));
 
 function RouteFallback() {
   return (
@@ -57,6 +76,9 @@ export default function App() {
               <Route path={ROUTES.VERIFY_EMAIL} element={<VerifyEmailPage />} />
               <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
               <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage />} />
+              <Route path={ROUTES.PRIVACY_POLICY} element={<PrivacyPolicyPage />} />
+              <Route path={ROUTES.USER_AGREEMENT} element={<UserAgreementPage />} />
+              <Route path={ROUTES.CONTACT_DEV} element={<ContactDevPage />} />
 
               <Route
                 path={ROUTES.PROFILE}
@@ -169,6 +191,22 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
                     <AdminOrdersPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path={ROUTES.ADMIN_APPEALS}
+                element={
+                  <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
+                    <AdminAppealsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path={ROUTES.ADMIN_USERS}
+                element={
+                  <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
+                    <AdminUsersPage />
                   </ProtectedRoute>
                 }
               />

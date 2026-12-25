@@ -1,3 +1,10 @@
+/**
+ * Seller Studio Dashboard (`/seller/dashboard`)
+ *
+ * Entry hub for approved campus sellers showing store name, summary stats (active listings,
+ * total stock, incoming order items), and quick navigation to create listings, manage inventory,
+ * fulfill orders, or edit the store profile.
+ */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ErrorBanner from '../../components/common/ErrorBanner.jsx';

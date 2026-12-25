@@ -1,3 +1,17 @@
+/**
+ * Products Service (`productService.js`)
+ *
+ * Handles public catalog queries, product detail lookups, and approved-seller CRUD operations.
+ * Seller metadata is attached from the privacy-safe `seller_public` view (never raw `seller_profiles`).
+ *
+ * Exports:
+ * - `sanitizeSearchTerm`: strips PostgREST filter/wildcard characters before `.or(...ilike...)` queries.
+ * - `listPublicProductsPage` / `listPublicProducts`: filtered, sorted, paginated public listings
+ *   (supports `categoryId`, `categoryIds`, price range, `inStockOnly`, `search`, `limit`, `offset`).
+ * - `getProductById`: fetches a single product with category and public seller store details.
+ * - `listSellerProducts`, `createProduct`, `updateProduct`, `updateProductStatus`, `updateInventory`,
+ *   `deleteProduct`: seller studio management (handles FK error `23503` when a product has past orders).
+ */
 import { fail, getAuthenticatedUserId, normalizeError, ok, withClient } from './serviceHelpers.js';
 
 const PUBLIC_PRODUCT_SELECT = `
@@ -62,7 +76,7 @@ async function attachSellerInfo(client, products) {
   }));
 }
 
-export async function listPublicProducts({
+export async function listPublicProductsPage({
   categoryId = null,
   categoryIds = null,
   search = '',
@@ -100,7 +114,7 @@ export async function listPublicProducts({
   return withClient(async (client) => {
     let query = client
       .from('products')
-      .select(PUBLIC_PRODUCT_SELECT)
+      .select(PUBLIC_PRODUCT_SELECT, { count: 'exact' })
       .eq('status', 'active');
 
     if (Array.isArray(categoryIds) && categoryIds.length > 0) {
@@ -127,12 +141,18 @@ export async function listPublicProducts({
 
     query = query.range(parsedOffset, parsedOffset + parsedLimit - 1);
 
-    const { data, error } = await query;
+    const { data, error, count } = await query;
     if (error) return normalizeError(error, 'Unable to load products.');
 
     const enriched = await attachSellerInfo(client, data ?? []);
-    return ok(enriched);
+    return ok({ items: enriched, totalCount: typeof count === 'number' ? count : enriched.length });
   });
+}
+
+export async function listPublicProducts(options = {}) {
+  const result = await listPublicProductsPage(options);
+  if (result.error) return result;
+  return ok(result.data.items);
 }
 
 export async function getProductById(id) {

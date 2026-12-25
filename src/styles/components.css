@@ -1,3 +1,11 @@
+/*
+ * Shared Component Stylesheet (`components.css`)
+ *
+ * Styles reusable UI primitives across the app: accessibility helpers (`.visually-hidden`,
+ * `.skip-link`), navbar & search autocomplete, mobile menu drawer, footer, buttons, badges,
+ * status pills, product cards, dialogs, and empty/loading/error states.
+ */
+
 /* Reusable component styles (buttons, cards, navbar, footer, badges, drawer) */
 
 .visually-hidden:where(:not(:focus-within, :active)) {
@@ -486,8 +494,8 @@
 
 .footer-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr;
-  gap: 35px;
+  grid-template-columns: 2fr repeat(4, 1fr);
+  gap: 32px;
 }
 
 .footer-brand {

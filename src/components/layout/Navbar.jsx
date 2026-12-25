@@ -1,3 +1,11 @@
+/**
+ * Global Navigation Bar & Live Product Search (`Navbar.jsx`)
+ *
+ * Renders the top announcement bar, brand logo, debounced live product search autocomplete
+ * (available/in-stock items with keyboard navigation), role-aware header actions (profile avatar,
+ * Orders, Cart badge synced via `gbi-cart-updated`, Admin shortcut, Sign Out), mobile drawer toggle,
+ * and secondary primary navigation showing Buyer, Seller Studio, or Admin links based on role.
+ */
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth.js';
@@ -407,6 +415,12 @@ export default function Navbar() {
                   </NavLink>
                   <NavLink to={ROUTES.ADMIN_ORDERS} onClick={() => setMenuOpen(false)}>
                     Order Oversight
+                  </NavLink>
+                  <NavLink to={ROUTES.ADMIN_APPEALS} onClick={() => setMenuOpen(false)}>
+                    Appeals
+                  </NavLink>
+                  <NavLink to={ROUTES.ADMIN_USERS} onClick={() => setMenuOpen(false)}>
+                    Accounts
                   </NavLink>
                 </>
               ) : null}

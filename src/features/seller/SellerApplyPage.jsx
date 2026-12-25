@@ -1,3 +1,16 @@
+/**
+ * Merchant Onboarding & Store Profile Page (`/sell`)
+ *
+ * Handles every stage of the seller lifecycle:
+ * - `portalClosed` (`VITE_MERCHANT_PORTAL_CLOSED=true`): shows a closed notice with a Notify Me button.
+ * - `none` or rejected + reapplying: full application form with onboarding checklist, locked read-only
+ *   verified Work Email, Ethiopian phone validation, inline field errors, and optional verification document upload.
+ * - `pending`: "Under Review" status screen.
+ * - `rejected`: rejection reason card with "Reapply Now" button.
+ * - `approved`: links to Seller Studio plus an editable Store Profile form.
+ *
+ * Note: Submission calls `apply_for_seller` RPC (requires migrations `013` and `015` in Supabase).
+ */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ErrorBanner from '../../components/common/ErrorBanner.jsx';
@@ -258,9 +271,6 @@ export default function SellerApplyPage() {
     if (businessType) meta.push(`Type: ${businessType}`);
     if (primaryCategory) meta.push(`Category: ${primaryCategory}`);
     if (firstName || surname) meta.push(`Contact: ${`${firstName} ${surname}`.trim()}`);
-    if (verifiedAccountEmail) meta.push(`Email: ${verifiedAccountEmail}`);
-    if (contactPhone) meta.push(`Phone: ${normalizeEthiopianPhone(contactPhone)}`);
-    if (docFileName) meta.push(`Verification Doc: ${docFileName}`);
     if (meta.length) parts.push(`[${meta.join(' | ')}]`);
     return parts.filter(Boolean).join('\n');
   }

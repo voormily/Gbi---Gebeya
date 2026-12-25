@@ -1,3 +1,14 @@
+/**
+ * Order Status State Machine Test Suite (GGB-64)
+ *
+ * Unit-tests order lifecycle rules, display labels, and `updateOrderStatus` service guards:
+ * - Allows only valid forward transitions (`pending` -> `confirmed` -> `ready` -> `completed`) and `pending` -> `cancelled`.
+ * - Rejects invalid, skipping, backward, self, null, and unknown transitions.
+ * - Formats `ready` labels based on fulfillment method ("Ready for Pickup" vs. "Out for Delivery").
+ * - Formats `cancelled` labels with the cancellation actor role when available.
+ * - Validates missing `orderId`, unknown statuses, and illegal transitions client-side before calling the RPC.
+ * - Calls the `update_order_status` RPC with expected parameters and normalizes backend transition errors.
+ */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { updateOrderStatus } from '../services/orderService.js';
 import {
@@ -65,6 +76,20 @@ describe('Order Status State Machine (GGB-64)', () => {
       'Out for Delivery'
     );
     expect(formatOrderStatusLabel(ORDER_STATUS.READY)).toBe('Ready / Out for Delivery');
+  });
+
+  it('formats cancelled status with who cancelled the order when available', () => {
+    expect(formatOrderStatusLabel(ORDER_STATUS.CANCELLED)).toBe('Cancelled');
+    expect(formatOrderStatusLabel(ORDER_STATUS.CANCELLED, null, null)).toBe('Cancelled');
+    expect(
+      formatOrderStatusLabel(ORDER_STATUS.CANCELLED, FULFILLMENT_METHODS.CAMPUS_PICKUP, 'seller')
+    ).toBe('Cancelled by Seller');
+    expect(
+      formatOrderStatusLabel(ORDER_STATUS.CANCELLED, FULFILLMENT_METHODS.CAMPUS_PICKUP, 'buyer')
+    ).toBe('Cancelled by Buyer');
+    expect(
+      formatOrderStatusLabel(ORDER_STATUS.CANCELLED, FULFILLMENT_METHODS.CAMPUS_PICKUP, 'admin')
+    ).toBe('Cancelled by Admin');
   });
 
   it('blocks missing orderId, unknown status, and invalid transition before calling RPC', async () => {

@@ -1,3 +1,12 @@
+/**
+ * Admin Order Oversight Page (`/admin/orders`)
+ *
+ * Gives administrators visibility across all marketplace orders:
+ * - Status filter tabs (All, Pending, Confirmed, Ready/Out for Delivery, Completed, Cancelled) with counts.
+ * - Text search (supports `?search=` query param from Seller Activity links).
+ * - Expandable order details showing buyer/seller info, fulfillment notes, and cancellation actor metadata.
+ * - Lets admins cancel stuck `pending` orders via `<ConfirmDialog />` (restoring product stock atomically).
+ */
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
@@ -232,7 +241,11 @@ export default function AdminOrdersPage() {
                       </span>
                     </div>
                     <span className={`status-pill status-pill--${order.status}`}>
-                      {formatOrderStatusLabel(order.status, order.fulfillment_method)}
+                      {formatOrderStatusLabel(
+                        order.status,
+                        order.fulfillment_method,
+                        order.cancelled_by_role
+                      )}
                     </span>
                   </div>
 
@@ -249,6 +262,11 @@ export default function AdminOrdersPage() {
                     · Location: <strong>{order.meetup_location}</strong> · Phone:{' '}
                     <strong>{order.contact_phone}</strong>
                   </p>
+                  {order.status === ORDER_STATUS.CANCELLED && order.cancellation_reason ? (
+                    <p className="cancel-reason-note">
+                      <strong>Cancellation reason:</strong> {order.cancellation_reason}
+                    </p>
+                  ) : null}
 
                   {isExpanded ? (
                     <div
@@ -266,6 +284,17 @@ export default function AdminOrdersPage() {
                           ? ` · Last updated: ${new Date(order.updated_at).toLocaleString()}`
                           : ''}
                       </p>
+                      {order.status === ORDER_STATUS.CANCELLED && order.cancelled_by_role ? (
+                        <p style={{ fontSize: 14 }}>
+                          Cancelled by:{' '}
+                          <strong style={{ textTransform: 'capitalize' }}>
+                            {order.cancelled_by_role}
+                          </strong>
+                          {order.cancelled_at
+                            ? ` · ${new Date(order.cancelled_at).toLocaleString()}`
+                            : ''}
+                        </p>
+                      ) : null}
                       {order.note ? (
                         <p style={{ fontSize: 14 }}>
                           Buyer note: <strong>{order.note}</strong>

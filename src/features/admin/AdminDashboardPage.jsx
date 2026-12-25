@@ -1,3 +1,10 @@
+/**
+ * Admin Dashboard Page (`/admin`)
+ *
+ * Displays platform-wide KPIs fetched from `get_admin_dashboard_metrics` (users, pending/approved
+ * sellers, active products, active categories, 7-day & total orders) as clickable navigation cards,
+ * alongside quick links to Seller Approvals, Categories, Order Oversight, Appeals, and Registered Accounts.
+ */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ErrorBanner from '../../components/common/ErrorBanner.jsx';
@@ -72,6 +79,12 @@ export default function AdminDashboardPage() {
           <Link to={ROUTES.ADMIN_ORDERS} className="btn btn-outline btn-sm">
             Order Oversight ({totalOrders} total)
           </Link>
+          <Link to={ROUTES.ADMIN_APPEALS} className="btn btn-outline btn-sm">
+            Appeals
+          </Link>
+          <Link to={ROUTES.ADMIN_USERS} className="btn btn-outline btn-sm">
+            Registered Accounts
+          </Link>
         </div>
 
         <ErrorBanner message={error} onDismiss={() => setError('')} />
@@ -81,10 +94,10 @@ export default function AdminDashboardPage() {
         ) : (
           <>
             <div className="dashboard-stats">
-              <Link to={`${ROUTES.ADMIN_SELLERS}?tab=all`} className="stat-card stat-card--link">
+              <Link to={ROUTES.ADMIN_USERS} className="stat-card stat-card--link">
                 <p className="stat-card__label">Total Users</p>
                 <p className="stat-card__value">{totalUsers}</p>
-                <span className="stat-card__cta">View sellers →</span>
+                <span className="stat-card__cta">View accounts →</span>
               </Link>
               <Link to={`${ROUTES.ADMIN_SELLERS}?tab=pending`} className="stat-card stat-card--link">
                 <p className="stat-card__label">Pending Seller Requests</p>
@@ -119,8 +132,9 @@ export default function AdminDashboardPage() {
               <p className="text-muted">
                 This protected Admin Portal covers seller onboarding review (approve/reject),
                 seller activity inspection, account suspension/banning with reason and
-                reactivation, product category management, and global order oversight (inspect
-                details and cancel stuck pending orders).
+                reactivation, one-time ban appeals, privacy-minimized account directory, product
+                category management, and global order oversight (inspect details and cancel stuck
+                pending orders).
               </p>
             </div>
           </>

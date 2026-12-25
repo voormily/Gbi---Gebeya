@@ -1,5 +1,11 @@
 /**
- * General business-rule validators for GBI Gebeya.
+ * Shared Input Validation Rules (`validation.js`)
+ *
+ * Provides reusable client-side validators for GBI Gebeya forms and services:
+ * - `validateEthiopianPhone` / `normalizeEthiopianPhone`: enforces 10-digit local (`09`/`07`) or
+ *   12-digit international (`+2519`/`+2517`) numbers, ignoring formatting spaces/hyphens/parentheses.
+ * - `validateEmail`: basic email format check.
+ * - `validateRequiredText`: trimmed minimum-length check with field label in the error message.
  */
 
 /**

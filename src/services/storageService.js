@@ -1,7 +1,20 @@
+/**
+ * Supabase Storage Service (`storageService.js`)
+ *
+ * Centralizes file validation, optional client-side image resizing/compression, upload, deletion,
+ * and signed URL creation across all storage buckets:
+ * - `product-images` (public, 2 MB max, JPEG/PNG/WebP)
+ * - `profile-avatars` (public, 2 MB max, resized up to 512px)
+ * - `category-images` (public, 2 MB max, admin cover photos)
+ * - `seller-verification-docs` (private, 10 MB max, PDF/JPG/PNG; accessed via signed URLs)
+ *
+ * Note: Requires the corresponding storage buckets and RLS policies from migrations `003`, `005`, `013`, and `017`.
+ */
 import { fail, getAuthenticatedUserId, normalizeError, ok, withClient } from './serviceHelpers.js';
 
 const PRODUCT_BUCKET = 'product-images';
 const PROFILE_BUCKET = 'profile-avatars';
+const CATEGORY_BUCKET = 'category-images';
 const VERIFICATION_DOCS_BUCKET = 'seller-verification-docs';
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_DOC_BYTES = 10 * 1024 * 1024;
@@ -152,6 +165,20 @@ export async function deleteProductImage(path) {
   return deleteImageFromBucket(PRODUCT_BUCKET, path, 'Failed to remove product image.');
 }
 
+export async function uploadCategoryImage(file, categorySlug = 'cover') {
+  const folder = String(categorySlug || 'cover')
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]/g, '-')
+    .replace(/-+/g, '-')
+    .slice(0, 40) || 'cover';
+  return uploadImageToBucket(CATEGORY_BUCKET, file, folder, 'Failed to upload category cover image.');
+}
+
+export async function deleteCategoryImage(pathOrUrl) {
+  const path = extractStoragePathFromUrl(pathOrUrl, CATEGORY_BUCKET) || pathOrUrl;
+  return deleteImageFromBucket(CATEGORY_BUCKET, path, 'Failed to remove category cover image.');
+}
+
 export async function uploadProfileImage(file) {
   return uploadImageToBucket(PROFILE_BUCKET, file, 'avatar', 'Failed to upload profile image.', 512);
 }
@@ -187,5 +214,21 @@ export async function uploadVerificationDocument(file) {
     }
 
     return ok({ path });
+  });
+}
+
+export async function getVerificationDocumentUrl(docPath, expiresInSeconds = 120) {
+  const cleanPath = String(docPath || '').trim();
+  if (!cleanPath) return fail('Verification document path is required.');
+
+  return withClient(async (client) => {
+    const { data, error } = await client.storage
+      .from(VERIFICATION_DOCS_BUCKET)
+      .createSignedUrl(cleanPath, expiresInSeconds);
+
+    if (error || !data?.signedUrl) {
+      return mapStorageError(error, 'Unable to open verification document.');
+    }
+    return ok(data.signedUrl);
   });
 }

@@ -1,3 +1,11 @@
+/**
+ * User Profile & Security Settings Page (`/profile`)
+ *
+ * Lets signed-in users update their name, Ethiopian phone number, campus location, avatar photo
+ * (with JPEG/PNG/WebP + 2 MB checks, rollback on save failure, and confirmation-gated removal),
+ * and password (with show/hide toggles and current-password verification). Also shows role-specific
+ * shortcuts (Admin Dashboard link for admins; Order History & Seller Status for buyers/sellers).
+ */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import ConfirmDialog from '../components/common/ConfirmDialog.jsx';

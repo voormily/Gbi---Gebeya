@@ -1,3 +1,10 @@
+/*
+ * Active Design System Variables (`variables.css`)
+ *
+ * Imported first in `main.jsx` so every stylesheet can reference brand colors (`--color-primary`,
+ * `--color-gold`, `--color-terracotta`), semantic surfaces/borders, enterprise aliases, font stacks,
+ * spacing scale, radii, shadows, and transition timings.
+ */
 :root {
   /* Brand colors */
   --color-primary: #173F32;

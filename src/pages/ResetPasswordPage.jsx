@@ -1,3 +1,10 @@
+/**
+ * Reset Password Page (`/reset-password`)
+ *
+ * Target route for Supabase password recovery email links. Listens for an active recovery session
+ * (`PASSWORD_RECOVERY` auth event or `getCurrentSession`); shows an expired/invalid link message
+ * if none is present, otherwise renders the new password form calling `updatePassword`.
+ */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ErrorBanner from '../components/common/ErrorBanner.jsx';

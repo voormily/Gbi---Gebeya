@@ -1,3 +1,9 @@
+/**
+ * Route Path Constants & Builders (`routes.js`)
+ *
+ * Defines every client-side URL path in `ROUTES` so `App.jsx`, `Navbar`, `Footer`, and redirects
+ * stay consistent. Use `productDetailPath(id)` and `sellerProductEditPath(id)` for dynamic routes.
+ */
 export const ROUTES = {
   HOME: '/',
   CATEGORIES: '/categories',
@@ -22,6 +28,11 @@ export const ROUTES = {
   ADMIN_SELLERS: '/admin/sellers',
   ADMIN_CATEGORIES: '/admin/categories',
   ADMIN_ORDERS: '/admin/orders',
+  ADMIN_APPEALS: '/admin/appeals',
+  ADMIN_USERS: '/admin/users',
+  PRIVACY_POLICY: '/privacy-policy',
+  USER_AGREEMENT: '/user-agreement',
+  CONTACT_DEV: '/contact-dev',
 };
 
 export function productDetailPath(id) {
