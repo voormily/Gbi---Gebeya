@@ -148,6 +148,7 @@ describe('Order cancellation actor labels', () => {
       </MemoryRouter>
     );
 
+    fireEvent.click(await screen.findByRole('tab', { name: /Cancelled/i }));
     expect(await screen.findByText('Cancelled by Seller')).toBeInTheDocument();
   });
 

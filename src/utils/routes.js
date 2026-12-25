@@ -29,6 +29,7 @@ export const ROUTES = {
   ADMIN_CATEGORIES: '/admin/categories',
   ADMIN_ORDERS: '/admin/orders',
   ADMIN_APPEALS: '/admin/appeals',
+  ADMIN_REPORTS: '/admin/reports',
   ADMIN_USERS: '/admin/users',
   PRIVACY_POLICY: '/privacy-policy',
   USER_AGREEMENT: '/user-agreement',

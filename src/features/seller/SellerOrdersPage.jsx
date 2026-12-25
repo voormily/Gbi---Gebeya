@@ -8,7 +8,7 @@
  * - Shared multi-seller orders (`sellerCounts[orderId] > 1`) are locked from seller edits; only admins can update them.
  * - Cancelling an order requires a short reason (preset chips or custom text) saved via `update_order_status`.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import EmptyState from '../../components/common/EmptyState.jsx';
 import ErrorBanner from '../../components/common/ErrorBanner.jsx';
@@ -18,6 +18,7 @@ import {
   listSellerOrderItems,
   updateOrderStatus,
 } from '../../services/orderService.js';
+import { ADMIN_BADGE_EVENT, countUnseenItems, markItemsSeen } from '../../utils/adminBadges.js';
 import {
   formatFulfillmentLabel,
   formatOrderStatusLabel,
@@ -26,6 +27,7 @@ import {
   ORDER_STATUS,
 } from '../../utils/roles.js';
 import { ROUTES } from '../../utils/routes.js';
+import { AuthContext } from '../auth/authContext.js';
 
 const SELLER_CANCEL_REASON_PRESETS = [
   'Buyer out of reach',
@@ -48,8 +50,12 @@ function getActionLabel(nextStatus, fulfillmentMethod) {
 }
 
 export default function SellerOrdersPage() {
+  const auth = useContext(AuthContext);
+  const sellerId = auth?.profile?.id;
   const [items, setItems] = useState([]);
   const [sellerCounts, setSellerCounts] = useState({});
+  const [activeTab, setActiveTab] = useState('pending');
+  const [badgeTick, setBadgeTick] = useState(0);
   const [loading, setLoading] = useState(true);
   const [busyOrderId, setBusyOrderId] = useState(null);
   const [error, setError] = useState('');
@@ -58,6 +64,12 @@ export default function SellerOrdersPage() {
   const [pendingCancelOrder, setPendingCancelOrder] = useState(null);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelReasonError, setCancelReasonError] = useState('');
+
+  useEffect(() => {
+    const handleBadgeUpdate = () => setBadgeTick((t) => t + 1);
+    window.addEventListener(ADMIN_BADGE_EVENT, handleBadgeUpdate);
+    return () => window.removeEventListener(ADMIN_BADGE_EVENT, handleBadgeUpdate);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -73,7 +85,17 @@ export default function SellerOrdersPage() {
       if (itemsRes.error) {
         setError(itemsRes.error.message);
       } else {
-        setItems(itemsRes.data ?? []);
+        const list = itemsRes.data ?? [];
+        setItems(list);
+        const pendingOrderIds = [
+          ...new Set(
+            list
+              .filter((item) => item.order_status === ORDER_STATUS.PENDING)
+              .map((item) => item.order_id)
+              .filter(Boolean)
+          ),
+        ];
+        markItemsSeen(sellerId, 'seller_orders', pendingOrderIds);
       }
       if (!countsRes.error && countsRes.data) {
         setSellerCounts(countsRes.data);
@@ -85,7 +107,7 @@ export default function SellerOrdersPage() {
     return () => {
       active = false;
     };
-  }, [reloadTick]);
+  }, [reloadTick, sellerId]);
 
   const groupedOrders = useMemo(() => {
     const byId = new Map();
@@ -113,6 +135,66 @@ export default function SellerOrdersPage() {
     }
     return [...byId.values()];
   }, [items, sellerCounts]);
+
+  const pendingOrders = useMemo(
+    () =>
+      groupedOrders.filter(
+        (order) =>
+          order.order_status !== ORDER_STATUS.COMPLETED &&
+          order.order_status !== ORDER_STATUS.CANCELLED
+      ),
+    [groupedOrders]
+  );
+  const completedOrders = useMemo(
+    () => groupedOrders.filter((order) => order.order_status === ORDER_STATUS.COMPLETED),
+    [groupedOrders]
+  );
+  const cancelledOrders = useMemo(
+    () => groupedOrders.filter((order) => order.order_status === ORDER_STATUS.CANCELLED),
+    [groupedOrders]
+  );
+
+  const completedOrderIds = useMemo(
+    () => completedOrders.map((order) => order.order_id),
+    [completedOrders]
+  );
+  const cancelledOrderIds = useMemo(
+    () => cancelledOrders.map((order) => order.order_id),
+    [cancelledOrders]
+  );
+
+  useEffect(() => {
+    if (activeTab === 'completed' && completedOrderIds.length > 0) {
+      markItemsSeen(sellerId, 'seller_orders_completed', completedOrderIds);
+    } else if (activeTab === 'cancelled' && cancelledOrderIds.length > 0) {
+      markItemsSeen(sellerId, 'seller_orders_cancelled', cancelledOrderIds);
+    }
+  }, [activeTab, completedOrderIds, cancelledOrderIds, sellerId]);
+
+  void badgeTick;
+  const unseenCompletedCount = countUnseenItems(
+    sellerId,
+    'seller_orders_completed',
+    completedOrderIds
+  );
+  const unseenCancelledCount = countUnseenItems(
+    sellerId,
+    'seller_orders_cancelled',
+    cancelledOrderIds
+  );
+
+  const visibleOrders =
+    activeTab === 'completed'
+      ? completedOrders
+      : activeTab === 'cancelled'
+        ? cancelledOrders
+        : pendingOrders;
+
+  const orderTabs = [
+    { value: 'pending', label: 'Pending', count: pendingOrders.length },
+    { value: 'completed', label: 'Completed', count: unseenCompletedCount },
+    { value: 'cancelled', label: 'Cancelled', count: unseenCancelledCount },
+  ];
 
   async function handleTransition(order, nextStatus, cancellationReason = '') {
     setBusyOrderId(order.order_id);
@@ -172,6 +254,31 @@ export default function SellerOrdersPage() {
       </section>
 
       <section className="page-section container">
+        <div
+          className="filter-pills"
+          role="tablist"
+          aria-label="Filter seller orders"
+          style={{ marginBottom: 16 }}
+        >
+          {orderTabs.map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.value}
+              className={`filter-pill ${activeTab === tab.value ? 'active' : ''} ${tab.count > 0 ? 'btn--badged' : ''}`}
+              onClick={() => setActiveTab(tab.value)}
+            >
+              {tab.label}
+              {tab.count > 0 ? (
+                <span className="btn-count-badge" aria-label={`${tab.count} orders`}>
+                  {tab.count}
+                </span>
+              ) : null}
+            </button>
+          ))}
+        </div>
+
         <ErrorBanner message={error} onDismiss={() => setError('')} />
         {statusMessage ? (
           <div className="form-status success" role="status">
@@ -181,17 +288,35 @@ export default function SellerOrdersPage() {
 
         {loading ? (
           <LoadingState message="Loading incoming orders..." />
-        ) : groupedOrders.length === 0 ? (
+        ) : visibleOrders.length === 0 ? (
           <EmptyState
-            icon="inbox"
-            title="No incoming orders yet"
-            description="When buyers checkout products from your store, their orders appear here."
-            actionLabel="Manage My Listings"
-            actionTo={ROUTES.SELLER_PRODUCTS}
+            icon={
+              activeTab === 'completed'
+                ? 'task_alt'
+                : activeTab === 'cancelled'
+                  ? 'cancel'
+                  : 'inbox'
+            }
+            title={
+              activeTab === 'completed'
+                ? 'No completed orders yet'
+                : activeTab === 'cancelled'
+                  ? 'No cancelled orders'
+                  : 'No pending orders'
+            }
+            description={
+              activeTab === 'completed'
+                ? 'Completed orders appear here after handoff.'
+                : activeTab === 'cancelled'
+                  ? 'Orders cancelled by you, the buyer, or an admin appear here.'
+                  : 'Active orders awaiting confirmation, pickup, or delivery appear here.'
+            }
+            actionLabel={activeTab === 'pending' ? 'Manage My Listings' : undefined}
+            actionTo={activeTab === 'pending' ? ROUTES.SELLER_PRODUCTS : undefined}
           />
         ) : (
           <div className="order-list">
-            {groupedOrders.map((order) => {
+            {visibleOrders.map((order) => {
               const isSharedOrder = order.seller_count > 1;
               const nextStatuses = getAllowedNextOrderStatuses(order.order_status);
               const isBusy = busyOrderId === order.order_id;

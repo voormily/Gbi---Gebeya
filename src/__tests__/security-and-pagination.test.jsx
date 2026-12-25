@@ -125,6 +125,112 @@ describe('Security hardening, seller order transitions, pagination & doc viewer'
     });
   });
 
+  it('splits seller orders into Pending, Completed, and Cancelled tabs with badges', async () => {
+    window.localStorage.clear();
+    listSellerOrderItemsMock.mockResolvedValue({
+      data: [
+        {
+          order_item_id: 'oi-p1',
+          order_id: 'ord-pend-1',
+          product_id: 'p1',
+          product_title_snapshot: 'Pending Notebook',
+          unit_price_at_purchase: 200,
+          quantity: 1,
+          order_status: 'pending',
+          fulfillment_method: 'campus_pickup',
+          meetup_location: 'Main Gate',
+          contact_phone: '0911223344',
+          note: null,
+          buyer_name: 'Hanna',
+          ordered_at: '2026-12-20T09:00:00Z',
+        },
+        {
+          order_item_id: 'oi-r1',
+          order_id: 'ord-ready-1',
+          product_id: 'p2',
+          product_title_snapshot: 'Confirmed Lamp',
+          unit_price_at_purchase: 600,
+          quantity: 1,
+          order_status: 'confirmed',
+          fulfillment_method: 'campus_pickup',
+          meetup_location: 'Library',
+          contact_phone: '0922334455',
+          note: null,
+          buyer_name: 'Yonas',
+          ordered_at: '2026-12-20T10:00:00Z',
+        },
+        {
+          order_item_id: 'oi-c1',
+          order_id: 'ord-done-1',
+          product_id: 'p3',
+          product_title_snapshot: 'Completed Mouse',
+          unit_price_at_purchase: 450,
+          quantity: 1,
+          order_status: 'completed',
+          fulfillment_method: 'campus_pickup',
+          meetup_location: 'Dorm 4',
+          contact_phone: '0933445566',
+          note: null,
+          buyer_name: 'Dawit',
+          ordered_at: '2026-12-19T10:00:00Z',
+        },
+        {
+          order_item_id: 'oi-x1',
+          order_id: 'ord-canc-1',
+          product_id: 'p4',
+          product_title_snapshot: 'Cancelled Kettle',
+          unit_price_at_purchase: 800,
+          quantity: 1,
+          order_status: 'cancelled',
+          cancelled_by_role: 'buyer',
+          fulfillment_method: 'campus_pickup',
+          meetup_location: 'Main Gate',
+          contact_phone: '0944556677',
+          note: null,
+          buyer_name: 'Sara',
+          ordered_at: '2026-12-18T10:00:00Z',
+        },
+      ],
+      error: null,
+    });
+    getSellerOrderSellerCountsMock.mockResolvedValue({ data: {}, error: null });
+
+    render(
+      <MemoryRouter>
+        <SellerOrdersPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText(/Pending Notebook/i)).toBeInTheDocument();
+    expect(screen.getByText(/Confirmed Lamp/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Completed Mouse/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Cancelled Kettle/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /Incoming/i })).not.toBeInTheDocument();
+
+    const pendingTab = screen.getByRole('tab', { name: /Pending/i });
+    const completedTab = screen.getByRole('tab', { name: /Completed/i });
+    const cancelledTab = screen.getByRole('tab', { name: /Cancelled/i });
+    expect(pendingTab).toHaveTextContent('2');
+    expect(completedTab).toHaveTextContent('1');
+    expect(cancelledTab).toHaveTextContent('1');
+
+    // Clicking Completed clears its badge while Pending stays
+    fireEvent.click(completedTab);
+    expect(screen.getByText(/Completed Mouse/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(completedTab).not.toHaveTextContent('1');
+    });
+    expect(pendingTab).toHaveTextContent('2');
+
+    // Clicking Cancelled shows cancelled orders and clears its badge
+    fireEvent.click(cancelledTab);
+    expect(screen.getByText(/Cancelled Kettle/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(cancelledTab).not.toHaveTextContent('1');
+    });
+    expect(pendingTab).toHaveTextContent('2');
+  });
+
   it('paginates /products past the initial 24 items with Load More', async () => {
     const firstPage = Array.from({ length: 24 }, (_, i) => ({
       id: `p-${i + 1}`,
