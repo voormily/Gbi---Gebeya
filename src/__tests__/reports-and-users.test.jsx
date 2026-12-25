@@ -20,6 +20,7 @@ import ProductDetailPage from '../pages/ProductDetailPage.jsx';
 const {
   getProductByIdMock,
   listPublicProductsMock,
+  updateProductStatusMock,
   submitSellerReportMock,
   listSellerReportsMock,
   reviewSellerReportMock,
@@ -27,6 +28,7 @@ const {
 } = vi.hoisted(() => ({
   getProductByIdMock: vi.fn(),
   listPublicProductsMock: vi.fn(),
+  updateProductStatusMock: vi.fn(),
   submitSellerReportMock: vi.fn(),
   listSellerReportsMock: vi.fn(),
   reviewSellerReportMock: vi.fn(),
@@ -36,6 +38,7 @@ const {
 vi.mock('../services/productService.js', () => ({
   getProductById: getProductByIdMock,
   listPublicProducts: listPublicProductsMock,
+  updateProductStatus: updateProductStatusMock,
 }));
 
 vi.mock('../services/cartService.js', () => ({
@@ -243,6 +246,49 @@ describe('Seller/listing reports and role-grouped accounts', () => {
       });
     });
     expect(await screen.findByText(/Seller banned and report marked as action taken/i)).toBeInTheDocument();
+  });
+
+  it('lets admins restore a hidden (moderated) listing from AdminReportsPage', async () => {
+    listSellerReportsMock.mockResolvedValue({
+      data: [
+        {
+          id: 'rep-hidden',
+          product_id: 'prod-9',
+          product_title_snapshot: 'Dell XPS 13',
+          reason: 'Misleading price or description',
+          details: 'Test report',
+          status: 'action_taken',
+          action_taken: 'listing_hidden',
+          created_at: '2026-12-25T05:00:00Z',
+          reporter: { full_name: 'Hanna', email: 'hanna@uni.edu' },
+          seller: { full_name: 'Dawit', email: 'dawit@uni.edu', account_status: 'active' },
+          seller_store: { store_name: "Dawit's store" },
+          product: { id: 'prod-9', title: 'Dell XPS 13', status: 'moderated' },
+        },
+      ],
+      error: null,
+    });
+    updateProductStatusMock.mockResolvedValue({
+      data: { id: 'prod-9', status: 'active' },
+      error: null,
+    });
+
+    render(
+      <MemoryRouter>
+        <AdminReportsPage />
+      </MemoryRouter>
+    );
+
+    const restoreBtn = await screen.findByRole('button', { name: /^Restore Listing$/i });
+    fireEvent.click(restoreBtn);
+
+    const confirmDialog = await screen.findByRole('alertdialog');
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: /^Restore Listing$/i }));
+
+    await waitFor(() => {
+      expect(updateProductStatusMock).toHaveBeenCalledWith('prod-9', 'active');
+    });
+    expect(await screen.findByText(/Listing restored/i)).toBeInTheDocument();
   });
 
   it('groups registered accounts by role and filters via role tabs on AdminUsersPage', async () => {

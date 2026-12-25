@@ -15,6 +15,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog.jsx';
 import EmptyState from '../../components/common/EmptyState.jsx';
 import ErrorBanner from '../../components/common/ErrorBanner.jsx';
 import LoadingState from '../../components/common/LoadingState.jsx';
+import { updateProductStatus } from '../../services/productService.js';
 import {
   formatReportActionLabel,
   formatReportStatusLabel,
@@ -107,6 +108,21 @@ export default function AdminReportsPage() {
     setBusyId(report.id);
     setError('');
     setStatusMessage('');
+
+    if (action === 'restore_listing') {
+      const { error: restoreError } = await updateProductStatus(report.product_id, 'active');
+      setBusyId(null);
+      setPendingAction(null);
+
+      if (restoreError) {
+        setError(restoreError.message);
+        return;
+      }
+
+      setStatusMessage('Listing restored and is now visible in the marketplace again.');
+      setReloadTick((t) => t + 1);
+      return;
+    }
 
     const { error: reviewError } = await reviewSellerReport({
       reportId: report.id,
@@ -258,7 +274,14 @@ export default function AdminReportsPage() {
                       ) : null}
                     </div>
 
-                    <p style={{ fontSize: 13, color: '#8f1d1d', marginBottom: 4 }}>
+                    <p
+                      style={{
+                        fontSize: 13,
+                        color: '#8f1d1d',
+                        marginBottom: 4,
+                        overflowWrap: 'anywhere',
+                      }}
+                    >
                       <strong>Reason:</strong> {report.reason}
                     </p>
                     {report.details ? (
@@ -349,6 +372,17 @@ export default function AdminReportsPage() {
                         Dismiss
                       </button>
                     </div>
+                  ) : report.product_id && report.product?.status === 'moderated' ? (
+                    <div className="manage-row__actions">
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-primary"
+                        disabled={busyId === report.id}
+                        onClick={() => setPendingAction({ report, action: 'restore_listing' })}
+                      >
+                        Restore Listing
+                      </button>
+                    </div>
                   ) : null}
                 </article>
               );
@@ -360,27 +394,33 @@ export default function AdminReportsPage() {
       <ConfirmDialog
         open={Boolean(pendingAction)}
         title={
-          pendingAction?.action === REPORT_ACTION.BAN_SELLER
-            ? 'Ban reported seller account?'
-            : pendingAction?.action === REPORT_ACTION.HIDE_LISTING
-              ? 'Hide reported listing?'
-              : 'Dismiss this report?'
+          pendingAction?.action === 'restore_listing'
+            ? 'Restore hidden listing?'
+            : pendingAction?.action === REPORT_ACTION.BAN_SELLER
+              ? 'Ban reported seller account?'
+              : pendingAction?.action === REPORT_ACTION.HIDE_LISTING
+                ? 'Hide reported listing?'
+                : 'Dismiss this report?'
         }
         message={
-          pendingAction?.action === REPORT_ACTION.BAN_SELLER
-            ? `This will suspend ${pendingAction.report.seller_store?.store_name || pendingAction.report.seller?.full_name || 'this seller'} immediately and show them the Account Banned screen.`
-            : pendingAction?.action === REPORT_ACTION.HIDE_LISTING
-              ? `This will hide "${pendingAction.report.product?.title || pendingAction.report.product_title_snapshot || 'this listing'}" from the public marketplace.`
-              : pendingAction
-                ? 'Mark this report as dismissed without taking action against the listing or seller?'
-                : ''
+          pendingAction?.action === 'restore_listing'
+            ? `This will make "${pendingAction.report.product?.title || pendingAction.report.product_title_snapshot || 'this listing'}" visible in the public marketplace again.`
+            : pendingAction?.action === REPORT_ACTION.BAN_SELLER
+              ? `This will suspend ${pendingAction.report.seller_store?.store_name || pendingAction.report.seller?.full_name || 'this seller'} immediately and show them the Account Banned screen.`
+              : pendingAction?.action === REPORT_ACTION.HIDE_LISTING
+                ? `This will hide "${pendingAction.report.product?.title || pendingAction.report.product_title_snapshot || 'this listing'}" from the public marketplace.`
+                : pendingAction
+                  ? 'Mark this report as dismissed without taking action against the listing or seller?'
+                  : ''
         }
         confirmLabel={
-          pendingAction?.action === REPORT_ACTION.BAN_SELLER
-            ? 'Ban Seller'
-            : pendingAction?.action === REPORT_ACTION.HIDE_LISTING
-              ? 'Hide Listing'
-              : 'Dismiss'
+          pendingAction?.action === 'restore_listing'
+            ? 'Restore Listing'
+            : pendingAction?.action === REPORT_ACTION.BAN_SELLER
+              ? 'Ban Seller'
+              : pendingAction?.action === REPORT_ACTION.HIDE_LISTING
+                ? 'Hide Listing'
+                : 'Dismiss'
         }
         busy={Boolean(pendingAction && busyId === pendingAction.report.id)}
         onConfirm={() =>
